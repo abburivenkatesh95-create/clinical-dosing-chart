@@ -1,0 +1,115 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Anesthesia All-in-One Calculator</title>
+<style>
+body { font-family: Arial; padding: 20px; max-width: 1000px; margin:auto;}
+h2 { margin-top:20px;}
+input { width:100px; padding:5px; margin:3px;}
+table { width:100%; border-collapse:collapse; margin-top:10px;}
+th,td { border:1px solid #ccc; padding:6px; text-align:center;}
+button { padding:8px 12px; margin-top:10px;}
+.section { margin-bottom:30px;}
+</style>
+</head>
+<body>
+
+<h1>Anesthesia All-in-One Calculator</h1>
+
+<div class="section">
+<h2>Patient</h2>
+Weight (kg): <input id="weight" type="number" oninput="calcAll()">
+</div>
+
+<div class="section">
+<h2>Bolus Drug Calculator</h2>
+<table id="drugTable">
+<tr>
+<th>Drug</th><th>Dose</th><th>Total</th><th>Conc</th><th>Volume (mL)</th>
+</tr>
+
+<tr><td>Methadone</td><td><input data-conc="10" oninput="calcRow(this)"></td><td class="t"></td><td>10</td><td class="v"></td></tr>
+<tr><td>Midazolam</td><td><input data-conc="5" oninput="calcRow(this)"></td><td class="t"></td><td>5</td><td class="v"></td></tr>
+<tr><td>Buprenorphine</td><td><input data-conc="0.6" oninput="calcRow(this)"></td><td class="t"></td><td>0.6</td><td class="v"></td></tr>
+<tr><td>Butorphanol</td><td><input data-conc="10" oninput="calcRow(this)"></td><td class="t"></td><td>10</td><td class="v"></td></tr>
+<tr><td>Dexmedetomidine (mcg/kg)</td><td><input data-conc="500" oninput="calcRow(this)"></td><td class="t"></td><td>500</td><td class="v"></td></tr>
+
+</table>
+
+<button onclick="addRow()">+ Add Drug</button>
+</div>
+
+<div class="section">
+<h2>CRI + Dilution Calculator</h2>
+
+Rate (mcg/kg/min): <input id="rate" type="number" oninput="calcAll()"><br>
+Drug Conc (mcg/mL): <input id="conc" type="number" oninput="calcAll()"><br>
+Bag Volume (mL): <input id="bag" type="number" oninput="calcAll()"><br>
+
+<p><b>Dose/hr:</b> <span id="doseHr"></span></p>
+<p><b>mL/hr:</b> <span id="mlHr"></span></p>
+<p><b>Bag duration (hr):</b> <span id="duration"></span></p>
+
+<hr>
+
+<h3>Draw-up (auto dilution)</h3>
+<p><b>Total drug needed (mcg):</b> <span id="drugNeeded"></span></p>
+<p><b>Volume to draw (mL):</b> <span id="drawVol"></span></p>
+<p><b>Final concentration (mcg/mL):</b> <span id="finalConc"></span></p>
+
+</div>
+
+<script>
+function calcRow(input){
+    const w = parseFloat(document.getElementById('weight').value);
+    const d = parseFloat(input.value);
+    const c = parseFloat(input.dataset.conc);
+    if(!w || !d) return;
+
+    const total = d*w;
+    const vol = total/c;
+
+    const row = input.parentElement.parentElement;
+    row.querySelector('.t').innerText = total.toFixed(2);
+    row.querySelector('.v').innerText = vol.toFixed(2);
+}
+
+function addRow(){
+    const t = document.getElementById('drugTable');
+    const r = t.insertRow();
+    r.innerHTML = `
+    <td><input placeholder="Drug"></td>
+    <td><input data-conc="1" oninput="calcRow(this)"></td>
+    <td class="t"></td>
+    <td><input value="1" onchange="this.parentElement.previousElementSibling.firstElementChild.dataset.conc=this.value"></td>
+    <td class="v"></td>`;
+}
+
+function calcAll(){
+    document.querySelectorAll('#drugTable input').forEach(i=>calcRow(i));
+
+    const w = parseFloat(document.getElementById('weight').value);
+    const r = parseFloat(document.getElementById('rate').value);
+    const c = parseFloat(document.getElementById('conc').value);
+    const b = parseFloat(document.getElementById('bag').value);
+
+    if(w && r && c){
+        const doseHr = r*w*60;
+        const mlHr = doseHr/c;
+        const dur = b ? b/mlHr : "";
+
+        document.getElementById('doseHr').innerText = doseHr.toFixed(2);
+        document.getElementById('mlHr').innerText = mlHr.toFixed(2);
+        document.getElementById('duration').innerText = dur ? dur.toFixed(2) : "";
+
+        document.getElementById('drugNeeded').innerText = doseHr.toFixed(2);
+        document.getElementById('drawVol').innerText = (doseHr/c).toFixed(2);
+        document.getElementById('finalConc').innerText = (doseHr/(b||1)).toFixed(2);
+    }
+}
+</script>
+
+</body>
+</html>
