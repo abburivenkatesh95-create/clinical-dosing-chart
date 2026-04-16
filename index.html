@@ -2,67 +2,199 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes" />
 <title>Vet Radar - Anesthesia Monitoring</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-body { font-family: Arial, sans-serif; margin:0; background:#0f172a; color:#e2e8f0; }
-header { background:#1e293b; padding:15px; text-align:center; font-size:22px; }
+:root {
+  --bg: #0f172a;
+  --panel: #111827;
+  --panel-2: #0b1220;
+  --line: #334155;
+  --text: #e2e8f0;
+  --muted: #94a3b8;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --header-bg: #1e293b;
+  --sticky-offset: 0px;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: rgba(37,99,235,0.2);
+}
+header {
+  background: var(--header-bg);
+  padding: max(15px, env(safe-area-inset-top)) 15px 15px 15px;
+  text-align: center;
+  font-size: 24px;
+  font-weight: 700;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
 .container {
-  display:grid;
+  display: grid;
   grid-template-columns: 1fr 1fr;
-  gap:10px;
-  padding:10px;
-  align-items:start;
+  gap: 12px;
+  padding: 12px;
+  align-items: start;
 }
-.card { background:#111827; padding:15px; border-radius:10px; overflow:visible; }
+.card {
+  background: var(--panel);
+  padding: 16px;
+  border-radius: 14px;
+  overflow: visible;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+}
 .card-full { grid-column: 1 / -1; }
-label { font-size:12px; margin-top:8px; display:block; }
-input, select, textarea {
-  width:100%; padding:6px; margin-top:4px; border-radius:5px; border:none;
-  background:#0b1220; color:white; box-sizing:border-box;
+h3 {
+  margin-top: 0;
+  font-size: 22px;
 }
-textarea { min-height:80px; resize:vertical; }
-button { margin-top:8px; padding:8px; width:100%; background:#2563eb; color:white; border:none; border-radius:5px; cursor:pointer; }
-button:hover { background:#1d4ed8; }
-.small-btn, .mini-btn { width:auto; padding:6px 10px; }
-.inline-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-.vitals-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-canvas { background:#0b1220; border-radius:10px; }
-.chart-wrapper { height:560px; }
+label {
+  font-size: 14px;
+  margin-top: 10px;
+  display: block;
+}
+input, select, textarea, button {
+  font-size: 16px;
+}
+input, select, textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  margin-top: 6px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: var(--panel-2);
+  color: white;
+  box-sizing: border-box;
+  appearance: none;
+  -webkit-appearance: none;
+}
+input:focus, select:focus, textarea:focus, button:focus {
+  outline: 2px solid rgba(96,165,250,0.8);
+  outline-offset: 2px;
+}
+textarea {
+  min-height: 110px;
+  resize: vertical;
+}
+button {
+  margin-top: 10px;
+  min-height: 48px;
+  padding: 10px 14px;
+  width: 100%;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:hover, button:active { background: var(--accent-hover); }
+.small-btn, .mini-btn {
+  width: auto;
+  min-height: 42px;
+  padding: 8px 12px;
+}
+.inline-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vitals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+canvas { background: var(--panel-2); border-radius: 10px; }
+.chart-wrapper { height: min(62vh, 620px); }
 .table-wrap {
-  width:100%;
-  overflow-x:auto;
-  overflow-y:visible;
-  margin-top:10px;
-  border:1px solid #334155;
-  border-radius:8px;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  -webkit-overflow-scrolling: touch;
 }
 .table {
-  width:100%;
-  min-width:1100px;
-  border-collapse:collapse;
-  font-size:11px;
-  margin-top:0;
+  width: 100%;
+  min-width: 1100px;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 0;
 }
-.table.table-compact { min-width:700px; }
-.table th,.table td { border:1px solid #334155; padding:6px; vertical-align:top; white-space:nowrap; }
-.table th { position:sticky; top:0; background:#172033; z-index:2; }
-.section-title { margin-top:14px; font-size:14px; font-weight:bold; color:#93c5fd; }
-.med-row, .calculator-box { background:#0b1220; border:1px solid #334155; border-radius:8px; padding:10px; margin-top:8px; }
-.summary-box { background:#0b1220; border-radius:8px; padding:10px; margin-top:10px; font-size:12px; }
-.muted { color:#94a3b8; font-size:11px; }
-.result-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-.result-pill { background:#111827; border:1px solid #334155; border-radius:8px; padding:8px; font-size:12px; }
-.med-chart-controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
-.med-chart-controls button { width:auto; }
-.checkbox-inline { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; }
-.checkbox-inline input { width:auto; margin:0; }
-.hidden-row { display:none; }
-.med-chart-table td input, .med-chart-table td select { margin-top:0; min-width:90px; }
+.table.table-compact { min-width: 700px; }
+.table th, .table td {
+  border: 1px solid var(--line);
+  padding: 8px;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.table th {
+  position: sticky;
+  top: 0;
+  background: #172033;
+  z-index: 2;
+}
+.section-title {
+  margin-top: 16px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #93c5fd;
+}
+.med-row, .calculator-box {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 8px;
+}
+.summary-box {
+  background: var(--panel-2);
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.muted { color: var(--muted); font-size: 12px; }
+.result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.result-pill { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px; font-size: 13px; }
+.med-chart-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.med-chart-controls button { width: auto; }
+.checkbox-inline { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
+.checkbox-inline input { width: 22px; height: 22px; margin: 0; }
+.hidden-row { display: none; }
+.med-chart-table td input, .med-chart-table td select { margin-top: 0; min-width: 96px; min-height: 42px; }
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 15;
+  background: linear-gradient(to top, rgba(17,24,39,0.98), rgba(17,24,39,0.88));
+  backdrop-filter: blur(8px);
+  padding-top: 8px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
 @media (max-width: 1200px) {
   .container { grid-template-columns: 1fr; }
   .card-full { grid-column: auto; }
+}
+@media (max-width: 1024px) {
+  header { font-size: 22px; }
+  .card { padding: 14px; }
+  .table { font-size: 12px; }
+  .chart-wrapper { height: min(56vh, 520px); }
+}
+@media (max-width: 820px) {
+  .container { padding: 10px; gap: 10px; }
+  .inline-grid, .vitals-grid, .result-grid { grid-template-columns: 1fr; }
+  .table { min-width: 980px; }
+  h3 { font-size: 20px; }
+}
+@media (pointer: coarse) {
+  button { min-height: 50px; }
+  input, select, textarea { min-height: 48px; }
 }
 </style>
 </head>
@@ -181,7 +313,7 @@ canvas { background:#0b1220; border-radius:10px; }
     <tr><th>Medication</th><th>Dose</th><th>Route</th></tr>
   </table></div>
 
-  <button onclick="addPatient()">Save Full Record</button>
+  <div class="sticky-actions"><button onclick="addPatient()">Save Full Record</button></div>
 
   <div class="table-wrap"><table class="table table-compact" id="ptable">
     <tr><th>Name</th><th>Code</th><th>Type</th><th>ASA</th><th>Anes Start</th><th>Anes End</th></tr>
@@ -190,6 +322,7 @@ canvas { background:#0b1220; border-radius:10px; }
 
 <div class="card">
   <h3>Vitals</h3>
+  <div class="muted">Touch-friendly inputs sized for tablet and iPad use.</div>
   <div class="med-row">
     <label>Medication Name</label>
     <input id="medName" placeholder="e.g. Methadone">
