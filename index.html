@@ -1,195 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes" />
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Anes-Monitoring chart</title>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-:root {
-  --bg: #0f172a;
-  --panel: #111827;
-  --panel-2: #0b1220;
-  --line: #334155;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #2563eb;
-  --accent-hover: #1d4ed8;
-  --header-bg: #1e293b;
-}
-html {
-  -webkit-text-size-adjust: 100%;
-  touch-action: manipulation;
-}
 body {
-  font-family: Arial, sans-serif;
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  -webkit-tap-highlight-color: rgba(37,99,235,0.2);
+  font-family: Arial;
+  margin:0;
+  background:#0f172a;
+  color:#e2e8f0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 header {
-  background: var(--header-bg);
-  padding: max(15px, env(safe-area-inset-top)) 15px 15px 15px;
-  text-align: center;
-  font-size: 24px;
-  font-weight: 700;
-  position: sticky;
-  top: 0;
-  z-index: 20;
+  text-align:center;
+  padding:15px;
+  font-size:24px;
+  background:#1e293b;
 }
 .container {
-  display: grid;
-  grid-template-columns: minmax(340px, 500px) minmax(420px, 720px);
-  gap: 12px;
-  padding: 12px;
-  align-items: start;
-  max-width: 1260px;
-  margin: 0 auto;
+  display:grid;
+  grid-template-columns: 420px 1fr;
+  gap:12px;
+  max-width:1200px;
+  margin:auto;
+  padding:12px;
 }
-.card {
-  background: var(--panel);
-  padding: 16px;
-  border-radius: 14px;
-  overflow: visible;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.18);
-}
-.card-full { grid-column: 1 / -1; }
-h3 {
-  margin-top: 0;
-  font-size: 22px;
-}
-label {
-  font-size: 14px;
-  margin-top: 10px;
-  display: block;
-}
-input, select, textarea, button {
-  font-size: 16px;
-}
+.card {background:#111827; padding:12px; border-radius:10px;}
 input, select, textarea {
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 12px;
-  margin-top: 6px;
-  border-radius: 10px;
-  border: 1px solid transparent;
-  background: var(--panel-2);
-  color: white;
-  box-sizing: border-box;
-  appearance: none;
-  -webkit-appearance: none;
+  width:100%; padding:8px; margin-top:5px;
+  background:#020617; color:white; border:none; border-radius:6px;
 }
-input:focus, select:focus, textarea:focus, button:focus {
-  outline: 2px solid rgba(96,165,250,0.8);
-  outline-offset: 2px;
+button {padding:10px; margin-top:8px; background:#2563eb; color:white; border:none; border-radius:6px;}
+.section-title {margin-top:12px; font-weight:bold;}
+.chart-wrapper {height:420px;}
+.table {width:100%; font-size:12px; border-collapse:collapse;}
+.table td,.table th{border:1px solid #334155; padding:4px;}
+
+/* faint ECG line */
+body::after {
+  content:"";
+  position:fixed;
+  bottom:0;
+  left:0;
+  width:100%;
+  height:120px;
+  background: linear-gradient(90deg, transparent 0%, #22c55e33 50%, transparent 100%);
+  opacity:0.15;
 }
-textarea {
-  min-height: 110px;
-  resize: vertical;
-}
-button {
-  margin-top: 10px;
-  min-height: 48px;
-  padding: 10px 14px;
-  width: 100%;
-  background: var(--accent);
-  color: white;
-  border: none;
-  border-radius: 10px;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-button:hover, button:active { background: var(--accent-hover); }
-.small-btn, .mini-btn {
-  width: auto;
-  min-height: 42px;
-  padding: 8px 12px;
-}
-.inline-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.vitals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-canvas { background: var(--panel-2); border-radius: 10px; }
-.chart-wrapper { height: min(48vh, 460px); }
-.table-wrap {
-  width: 100%;
-  overflow-x: auto;
-  overflow-y: visible;
-  margin-top: 10px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  -webkit-overflow-scrolling: touch;
-}
-.table {
-  width: 100%;
-  min-width: 1100px;
-  border-collapse: collapse;
-  font-size: 13px;
-  margin-top: 0;
-}
-.table.table-compact { min-width: 700px; }
-.table th, .table td {
-  border: 1px solid var(--line);
-  padding: 8px;
-  vertical-align: top;
-  white-space: nowrap;
-}
-.table th {
-  position: sticky;
-  top: 0;
-  background: #172033;
-  z-index: 2;
-}
-.section-title {
-  margin-top: 16px;
-  font-size: 16px;
-  font-weight: bold;
-  color: #93c5fd;
-}
-.med-row, .calculator-box {
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 12px;
-  margin-top: 8px;
-}
-.summary-box, .fluid-box {
-  background: var(--panel-2);
-  border-radius: 10px;
-  padding: 12px;
-  margin-top: 12px;
-  font-size: 13px;
-}
-.muted { color: var(--muted); font-size: 12px; }
-.med-chart-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
-.med-chart-controls button { width: auto; }
-.checkbox-inline { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 14px; }
-.checkbox-inline input { width: 22px; height: 22px; margin: 0; }
-.hidden-row { display: none; }
-.med-chart-table td input, .med-chart-table td select { margin-top: 0; min-width: 96px; min-height: 42px; }
-.sticky-actions {
-  position: sticky;
-  bottom: 0;
-  z-index: 15;
-  background: linear-gradient(to top, rgba(17,24,39,0.98), rgba(17,24,39,0.88));
-  backdrop-filter: blur(8px);
-  padding-top: 8px;
-  padding-bottom: max(8px, env(safe-area-inset-bottom));
-}
-@media (max-width: 1200px) {
-  .container { grid-template-columns: 1fr; max-width: 980px; }
-  .card-full { grid-column: auto; }
-}
-@media (max-width: 820px) {
-  .container { padding: 10px; gap: 10px; }
-  .inline-grid, .vitals-grid { grid-template-columns: 1fr; }
-  .table { min-width: 980px; }
-  h3 { font-size: 20px; }
-  .chart-wrapper { height: min(44vh, 380px); }
-}
-@media (pointer: coarse) {
-  button { min-height: 50px; }
-  input, select, textarea { min-height: 48px; }
-}
+
 </style>
 </head>
 <body>
@@ -198,626 +61,107 @@ canvas { background: var(--panel-2); border-radius: 10px; }
 <div class="container">
 
 <div class="card">
-  <h3>Patient & Anesthesia Record</h3>
+<h3>Patient + Fluids</h3>
 
-  <label>Patient Name</label>
-  <input id="pname" placeholder="Patient name">
+<label>Weight (kg)</label>
+<input id="wt" type="number" oninput="calcFluid()">
 
-  <label>Patient Code</label>
-  <input id="pcode" placeholder="Patient code">
+<label>Fluid rate (ml/kg/hr)</label>
+<input id="rate" value="5" type="number" oninput="calcFluid()">
 
-  <label>Weight (kg)</label>
-  <input id="pweight" type="number" step="0.01" placeholder="Weight in kg" oninput="updateAllCalculators()">
+<label>Total ml/hr</label>
+<input id="total" readonly>
 
-  <div class="inline-grid">
-    <div>
-      <label>Type</label>
-      <select id="ptype" onchange="updateAllCalculators()"><option>Canine</option><option>Feline</option><option>Other</option></select>
-    </div>
-    <div>
-      <label>Sex</label>
-      <select id="sex"><option>Male</option><option>Female</option><option>Male Neutered</option><option>Female Neutered</option></select>
-    </div>
-  </div>
+<div class="section-title">Bolus</div>
+<input id="bolus" placeholder="ml/kg" oninput="calcBolus()">
+<input id="bolusOut" readonly placeholder="Total ml">
 
-  <div class="inline-grid">
-    <div>
-      <label>ASA Status</label>
-      <select id="asa"><option>I</option><option>II</option><option>III</option><option>IV</option></select>
-    </div>
-    <div>
-      <label>ET Tube Size</label>
-      <input id="ett" placeholder="e.g. 7.5">
-    </div>
-  </div>
+<div class="section-title">Shock Dose</div>
+<select id="species">
+<option>Dog (90 ml/kg)</option>
+<option>Cat (60 ml/kg)</option>
+</select>
+<button onclick="calcShock()">Calculate</button>
+<input id="shockOut" readonly>
 
-  <div class="section-title">Timing</div>
-  <label>Time of Intubation</label>
-  <input id="intubationTime" type="datetime-local">
+<div class="section-title">Drip Rate</div>
+<input id="gtt" placeholder="gtt factor" oninput="calcDrip()">
+<input id="dripOut" readonly placeholder="gtt/min">
 
-  <label>Anesthesia Start Time</label>
-  <input id="astart" type="datetime-local">
-
-  <label>Anesthesia End Time</label>
-  <input id="aend" type="datetime-local">
-
-  <label>Recovery Time</label>
-  <input id="recoveryTime" type="datetime-local">
-
-  <label>Extubation Time</label>
-  <input id="extubationTime" type="datetime-local">
-
-  <div class="section-title">Fluid Therapy</div>
-  <div class="fluid-box">
-    <div class="inline-grid">
-      <div>
-        <label>Fluid Type</label>
-        <select id="fluidType">
-          <option>Lactated Ringer's Solution (LRS)</option>
-          <option>Normosol-R</option>
-          <option>Plasma-Lyte A</option>
-          <option>0.9% Sodium Chloride</option>
-          <option>Veterinary Plasma-Lyte 148</option>
-          <option>Hetastarch</option>
-          <option>Dextran 70</option>
-          <option>Other</option>
-        </select>
-      </div>
-      <div>
-        <label>Rate (mL/kg/hr)</label>
-        <input id="fluidRatePerKg" type="number" step="0.1" value="5" oninput="updateFluidCalculator()">
-      </div>
-    </div>
-    <div class="inline-grid">
-      <div>
-        <label>Total Fluid Rate (mL/hr)</label>
-        <input id="fluidTotalRate" readonly>
-      </div>
-      <div>
-        <label>Notes</label>
-        <input id="fluidNote" placeholder="e.g. maintenance / surgery / shock support">
-      </div>
-    </div>
-    <div class="muted">Formula: body weight × selected mL/kg/hr. Default set to 5 mL/kg/hr and can be changed.</div>
-  </div>
-
-  <div class="section-title">Additional Notes</div>
-  <textarea id="additionalNotes" placeholder="Enter anesthesia notes, events, complications, positioning, fluids, etc."></textarea>
-
-  <div class="section-title">Medication Chart</div>
-  <div class="calculator-box">
-    <div class="muted">All medications in the anesthesia chart are calculated from the patient weight. Edit dose, concentration, or route as needed.</div>
-    <div class="med-chart-controls">
-      <button type="button" onclick="renderMedicationChart()">Refresh Chart</button>
-      <button type="button" onclick="showAllMedicationRows()">Show All</button>
-      <button type="button" onclick="hideUnusedMedicationRows()">Hide Unused</button>
-    </div>
-    <div class="checkbox-inline">
-      <input id="autoHideUnused" type="checkbox" onchange="renderMedicationChart()">
-      <label for="autoHideUnused" style="margin-top:0;">Auto-hide medications not in use</label>
-    </div>
-    <div class="table-wrap"><table class="table med-chart-table" id="medCalcTable">
-      <tr>
-        <th>Use</th>
-        <th>Medication</th>
-        <th>Dose Range</th>
-        <th>Dose Used<br>(mg/kg)</th>
-        <th>Conc.<br>(mg/mL)</th>
-        <th>Route</th>
-        <th>Total mg</th>
-        <th>Total mL</th>
-        <th>Add</th>
-      </tr>
-    </table></div>
-  </div>
-
-  <div class="section-title">Medications Administered</div>
-  <div class="med-row">
-    <label>Medication Name</label>
-    <input id="medName" placeholder="e.g. Methadone">
-
-    <div class="inline-grid">
-      <div>
-        <label>Dose Administered</label>
-        <input id="medDose" placeholder="e.g. 0.2 mg/kg or 2 mg / 0.2 mL">
-      </div>
-      <div>
-        <label>Route of Administration</label>
-        <select id="medRoute">
-          <option>IV</option>
-          <option>IM</option>
-          <option>SC</option>
-          <option>PO</option>
-          <option>ET</option>
-          <option>CRI</option>
-          <option>Other</option>
-        </select>
-      </div>
-    </div>
-    <button class="small-btn" onclick="addMedication()">Add Manual Medication</button>
-  </div>
-
-  <div class="table-wrap"><table class="table table-compact" id="medTable">
-    <tr><th>Medication</th><th>Dose</th><th>Route</th></tr>
-  </table></div>
-
-  <div class="sticky-actions"><button onclick="addPatient()">Save Full Record</button></div>
-
-  <div class="table-wrap"><table class="table table-compact" id="ptable">
-    <tr><th>Name</th><th>Code</th><th>Type</th><th>ASA</th><th>Anes Start</th><th>Anes End</th></tr>
-  </table></div>
 </div>
 
 <div class="card">
-  <h3>Vitals & Trend Setup</h3>
-  <div class="muted">Touch-friendly inputs sized for tablet and iPad use.</div>
-  <div class="vitals-grid">
-    <input id="hr" placeholder="HR">
-    <input id="spo2" placeholder="SpO2">
-    <input id="etco2" placeholder="ETCO2">
-    <input id="sbp" placeholder="SBP">
-    <input id="dbp" placeholder="DBP">
-    <input id="map" placeholder="MAP">
-    <input id="temp" placeholder="Temp">
-  </div>
-  <button onclick="addData()">Add</button>
-  <button onclick="clearData()">Clear</button>
+<h3>Monitoring + Chart</h3>
 
-  <div class="summary-box">
-    <strong>Current Record Summary</strong>
-    <div id="recordSummary">No record saved yet.</div>
-  </div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+<input id="hr" placeholder="HR">
+<input id="spo2" placeholder="SpO2">
+<input id="etco2" placeholder="ETCO2">
+<input id="o2" placeholder="O2 Flow">
+<input id="iso" placeholder="Iso/Sevo">
 </div>
 
-<div class="card card-full">
-  <h3>Anes-Monitoring chart</h3>
-  <div class="chart-wrapper">
-    <canvas id="chart"></canvas>
-  </div>
+<button onclick="addData()">Add</button>
+
+<div class="chart-wrapper">
+<canvas id="chart"></canvas>
 </div>
 
-<div class="card card-full">
-  <div class="section-title">Emergency Drug Chart (RECOVER CPR)</div>
-  <div class="calculator-box">
-    <div class="muted">All emergency drugs are calculated from the patient weight. You can edit concentration, route, and administered times before adding them to the medication log.</div>
-    <div class="med-chart-controls">
-      <button type="button" onclick="renderEmergencyDrugChart()">Refresh Emergency Chart</button>
-      <button type="button" onclick="showAllEmergencyRows()">Show All</button>
-      <button type="button" onclick="hideUnusedEmergencyRows()">Hide Unused</button>
-    </div>
-    <div class="checkbox-inline">
-      <input id="autoHideUnusedEmergency" type="checkbox" onchange="renderEmergencyDrugChart()">
-      <label for="autoHideUnusedEmergency" style="margin-top:0;">Auto-hide emergency drugs not in use</label>
-    </div>
-    <div class="table-wrap"><table class="table med-chart-table" id="emergCalcTable">
-      <tr>
-        <th>Use</th>
-        <th>Emergency Drug</th>
-        <th>RECOVER Dose</th>
-        <th>Conc.</th>
-        <th>Route</th>
-        <th>Total Dose</th>
-        <th>Total mL</th>
-        <th>Admin Time 1</th>
-        <th>Admin Time 2</th>
-        <th>Admin Time 3</th>
-        <th>Add</th>
-      </tr>
-    </table></div>
-  </div>
+</div>
+
+<div class="card" style="grid-column:1/-1;">
+<h3>Recovery</h3>
+<input placeholder="Anesthesia End Time">
+<input placeholder="Extubation Time">
+<input placeholder="Recovery Time">
+<textarea placeholder="Recovery Notes"></textarea>
+
+<button onclick="window.print()">Print / Save PDF</button>
 </div>
 
 </div>
 
 <script>
-let t = 0;
-let patients = [];
-let currentMedications = [];
-
-const EMERGENCY_DRUG_LIBRARY = {
-  'Epinephrine': { unit: 'mg/kg', dose: 0.01, concentration: 1, route: 'IV', notes: 'RECOVER low-dose epinephrine. High-dose epinephrine is no longer recommended.' },
-  'Vasopressin': { unit: 'U/kg', dose: 0.8, concentration: 20, concentrationUnit: 'U/mL', route: 'IV', notes: 'Vasoconstrictor used in CPR algorithms.' },
-  'Atropine': { unit: 'mg/kg', dose: 0.05, concentration: 0.54, route: 'IV', notes: 'Use early if indicated; if used, give a single early dose and do not repeat.' },
-  'Lidocaine': { unit: 'mg/kg', dose: 2, concentration: 20, route: 'IV', notes: 'Anti-arrhythmic. Give over 2-4 minutes.' },
-  'Amiodarone': { unit: 'mg/kg', dose: 5, concentration: 50, route: 'IV', notes: 'Anti-arrhythmic. Give over 2-4 minutes.' },
-  'Esmolol': { unit: 'mg/kg', dose: 0.5, concentration: 10, route: 'IV', notes: 'Administer over 3-5 minutes.' },
-  'Naloxone': { unit: 'mg/kg', dose: 0.04, concentration: 0.4, route: 'IV', notes: 'Consider after opioid exposure once priority CPR interventions have started.' },
-  'Flumazenil': { unit: 'mg/kg', dose: 0.01, concentration: 0.1, route: 'IV', notes: 'Reversal option when benzodiazepines are relevant.' },
-  'Atipamezole': { unit: 'mcg/kg', dose: 100, concentration: 5, concentrationUnit: 'mg/mL', route: 'IM', notes: 'Alpha-2 reversal.' }
-};
-
-const DRUG_LIBRARY = {
-  'Acepromazine': { concentration: 10, route: 'IM', canine: { low: 0.01, high: 0.05 }, feline: { low: 0.01, high: 0.05 }, other: { low: 0.01, high: 0.05 }, notes: 'Phenothiazine tranquilizer' },
-  'Alfaxalone': { concentration: 10, route: 'IV', canine: { low: 1.5, high: 3 }, feline: { low: 1, high: 3 }, other: { low: 1, high: 3 }, notes: 'Induction dose to effect' },
-  'Atropine': { concentration: 0.54, route: 'IV', canine: { low: 0.02, high: 0.04 }, feline: { low: 0.02, high: 0.04 }, other: { low: 0.02, high: 0.04 }, notes: 'Anticholinergic' },
-  'Buprenorphine': { concentration: 0.3, route: 'IV', canine: { low: 0.01, high: 0.02 }, feline: { low: 0.01, high: 0.03 }, other: { low: 0.01, high: 0.02 }, notes: 'Partial mu opioid' },
-  'Butorphanol': { concentration: 10, route: 'IV', canine: { low: 0.1, high: 0.4 }, feline: { low: 0.1, high: 0.4 }, other: { low: 0.1, high: 0.4 }, notes: 'Kappa agonist / mu antagonist' },
-  'Dexmedetomidine': { concentration: 0.5, route: 'IM', canine: { low: 0.001, high: 0.01 }, feline: { low: 0.002, high: 0.01 }, other: { low: 0.001, high: 0.01 }, notes: 'Alpha-2 agonist' },
-  'Diazepam': { concentration: 5, route: 'IV', canine: { low: 0.2, high: 0.5 }, feline: { low: 0.2, high: 0.5 }, other: { low: 0.2, high: 0.5 }, notes: 'Benzodiazepine' },
-  'Glycopyrrolate': { concentration: 0.2, route: 'IV', canine: { low: 0.005, high: 0.01 }, feline: { low: 0.005, high: 0.01 }, other: { low: 0.005, high: 0.01 }, notes: 'Anticholinergic' },
-  'Hydromorphone': { concentration: 2, route: 'IV', canine: { low: 0.05, high: 0.2 }, feline: { low: 0.025, high: 0.1 }, other: { low: 0.025, high: 0.1 }, notes: 'Full mu opioid' },
-  'Ketamine': { concentration: 100, route: 'IV', canine: { low: 1, high: 5 }, feline: { low: 1, high: 5 }, other: { low: 1, high: 5 }, notes: 'Dissociative anesthetic' },
-  'Lidocaine': { concentration: 20, route: 'IV', canine: { low: 1, high: 2 }, feline: { low: 0.1, high: 0.5 }, other: { low: 0.1, high: 1 }, notes: 'Local anesthetic / antiarrhythmic' },
-  'Maropitant': { concentration: 10, route: 'SC', canine: { low: 1, high: 1 }, feline: { low: 1, high: 1 }, other: { low: 1, high: 1 }, notes: 'Antiemetic' },
-  'Methadone': { concentration: 10, route: 'IV', canine: { low: 0.1, high: 0.3 }, feline: { low: 0.1, high: 0.3 }, other: { low: 0.1, high: 0.3 }, notes: 'Full mu opioid' },
-  'Midazolam': { concentration: 5, route: 'IV', canine: { low: 0.1, high: 0.3 }, feline: { low: 0.1, high: 0.3 }, other: { low: 0.1, high: 0.3 }, notes: 'Benzodiazepine' },
-  'Propofol': { concentration: 10, route: 'IV', canine: { low: 2, high: 6 }, feline: { low: 2, high: 8 }, other: { low: 2, high: 6 }, notes: 'Induction dose to effect' }
-};
-
-const data = {labels:[],datasets:[
-  {label:'HR',data:[],borderColor:'#ef4444',backgroundColor:'#ef4444',pointStyle:'circle',pointRadius:5,yAxisID:'y'},
-  {label:'SpO2',data:[],borderColor:'#22c55e',backgroundColor:'#22c55e',pointStyle:'triangle',pointRadius:6,yAxisID:'y1'},
-  {label:'ETCO2',data:[],borderColor:'#f97316',backgroundColor:'#f97316',pointStyle:'rectRot',pointRadius:6,yAxisID:'y'},
-  {label:'SBP',data:[],borderColor:'#06b6d4',backgroundColor:'#06b6d4',pointStyle:'rect',pointRadius:5,yAxisID:'y'},
-  {label:'DBP',data:[],borderColor:'#3b82f6',backgroundColor:'#3b82f6',pointStyle:'cross',pointRadius:6,yAxisID:'y'},
-  {label:'MAP',data:[],borderColor:'#eab308',backgroundColor:'#eab308',pointStyle:'star',pointRadius:7,yAxisID:'y'},
-  {label:'Temp',data:[],borderColor:'#ec4899',backgroundColor:'#ec4899',pointStyle:'rectRounded',pointRadius:6,yAxisID:'y1'}
+let t=0;
+const data={labels:[],datasets:[
+{label:'HR',data:[],borderColor:'red'},
+{label:'SpO2',data:[],borderColor:'green'},
+{label:'ETCO2',data:[],borderColor:'orange'},
+{label:'O2 Flow',data:[],borderColor:'cyan'},
+{label:'Iso/Sevo',data:[],borderColor:'purple'}
 ]};
 
-const chart = new Chart(document.getElementById('chart'), {
-  type:'line',
-  data:data,
-  options:{
-    responsive:true,
-    maintainAspectRatio:false,
-    animation:false,
-    plugins:{legend:{labels:{color:'white'}}},
-    elements:{line:{tension:0.3}},
-    scales:{
-      x:{ ticks:{color:'white'} },
-      y:{ type:'linear', position:'left', min:0, max:200, ticks:{color:'white'}, grid:{color:'#334155'} },
-      y1:{ type:'linear', position:'right', min:30, max:100, ticks:{color:'white'}, grid:{drawOnChartArea:false} }
-    }
-  }
+const chart=new Chart(document.getElementById('chart'),{
+type:'line',data:data,options:{responsive:true}}
 });
 
-function getSpeciesKey(){
-  const raw = document.getElementById('ptype').value.toLowerCase();
-  if (raw.includes('canine')) return 'canine';
-  if (raw.includes('feline')) return 'feline';
-  return 'other';
-}
-
-function getMidDose(range){
-  return (range.low + range.high) / 2;
-}
-
-function updateFluidCalculator(){
-  const weight = parseFloat(document.getElementById('pweight').value);
-  const ratePerKg = parseFloat(document.getElementById('fluidRatePerKg').value);
-  const total = (weight > 0 && ratePerKg >= 0) ? weight * ratePerKg : null;
-  document.getElementById('fluidTotalRate').value = total !== null ? `${total.toFixed(2)} mL/hr` : '';
-}
-
-function updateAllCalculators(){
-  renderMedicationChart();
-  renderEmergencyDrugChart();
-  updateFluidCalculator();
-}
-
-function buildMedicationChartRow(drugName, drug){
-  const species = getSpeciesKey();
-  const range = drug[species] || drug.other;
-  const doseUsed = getMidDose(range);
-  const weight = parseFloat(document.getElementById('pweight').value);
-  const totalMg = (weight > 0) ? (weight * doseUsed) : null;
-  const totalMl = (totalMg !== null && drug.concentration > 0) ? (totalMg / drug.concentration) : null;
-  const safeDrugName = drugName.replace(/'/g, "\\'");
-
-  return `
-    <tr data-drug-name="${drugName}">
-      <td><input type="checkbox" class="med-use-toggle" onchange="toggleMedicationUsed('${safeDrugName}')"></td>
-      <td><strong>${drugName}</strong><br><span class="muted">${drug.notes}</span></td>
-      <td>${range.low} - ${range.high} mg/kg</td>
-      <td><input type="number" step="0.001" id="dose_${drugName}" value="${doseUsed.toFixed(3)}" oninput="updateMedicationRow('${safeDrugName}')"></td>
-      <td><input type="number" step="0.001" id="conc_${drugName}" value="${drug.concentration}" oninput="updateMedicationRow('${safeDrugName}')"></td>
-      <td>
-        <select id="route_${drugName}" onchange="updateMedicationRow('${safeDrugName}')">
-          <option ${drug.route === 'IV' ? 'selected' : ''}>IV</option>
-          <option ${drug.route === 'IM' ? 'selected' : ''}>IM</option>
-          <option ${drug.route === 'SC' ? 'selected' : ''}>SC</option>
-          <option ${drug.route === 'PO' ? 'selected' : ''}>PO</option>
-          <option ${drug.route === 'ET' ? 'selected' : ''}>ET</option>
-          <option ${drug.route === 'CRI' ? 'selected' : ''}>CRI</option>
-          <option ${drug.route === 'Other' ? 'selected' : ''}>Other</option>
-        </select>
-      </td>
-      <td id="totalmg_${drugName}">${totalMg !== null ? totalMg.toFixed(3) + ' mg' : '-'}</td>
-      <td id="totalml_${drugName}">${totalMl !== null ? totalMl.toFixed(3) + ' mL' : '-'}</td>
-      <td><button type="button" class="mini-btn" onclick="addMedicationFromChart('${safeDrugName}')">Add</button></td>
-    </tr>
-  `;
-}
-
-function renderMedicationChart(){
-  const table = document.getElementById('medCalcTable');
-  if (!table) return;
-  const header = `
-    <tr>
-      <th>Use</th>
-      <th>Medication</th>
-      <th>Dose Range</th>
-      <th>Dose Used<br>(mg/kg)</th>
-      <th>Conc.<br>(mg/mL)</th>
-      <th>Route</th>
-      <th>Total mg</th>
-      <th>Total mL</th>
-      <th>Add</th>
-    </tr>`;
-  table.innerHTML = header + Object.keys(DRUG_LIBRARY).sort().map(name => buildMedicationChartRow(name, DRUG_LIBRARY[name])).join('');
-  if (document.getElementById('autoHideUnused').checked) hideUnusedMedicationRows();
-}
-
-function updateMedicationRow(drugName){
-  const weight = parseFloat(document.getElementById('pweight').value);
-  const dose = parseFloat(document.getElementById(`dose_${drugName}`).value);
-  const concentration = parseFloat(document.getElementById(`conc_${drugName}`).value);
-  const totalMg = (weight > 0 && dose >= 0) ? weight * dose : null;
-  const totalMl = (totalMg !== null && concentration > 0) ? totalMg / concentration : null;
-  document.getElementById(`totalmg_${drugName}`).textContent = totalMg !== null ? `${totalMg.toFixed(3)} mg` : '-';
-  document.getElementById(`totalml_${drugName}`).textContent = totalMl !== null ? `${totalMl.toFixed(3)} mL` : '-';
-}
-
-function toggleMedicationUsed(){
-  if (document.getElementById('autoHideUnused').checked) hideUnusedMedicationRows();
-}
-
-function hideUnusedMedicationRows(){
-  document.querySelectorAll('#medCalcTable tr[data-drug-name]').forEach(row => {
-    const checkbox = row.querySelector('.med-use-toggle');
-    row.classList.toggle('hidden-row', !checkbox.checked);
-  });
-}
-
-function showAllMedicationRows(){
-  document.querySelectorAll('#medCalcTable tr[data-drug-name]').forEach(row => row.classList.remove('hidden-row'));
-}
-
-function addMedicationFromChart(drugName){
-  const dose = parseFloat(document.getElementById(`dose_${drugName}`).value);
-  const concentration = parseFloat(document.getElementById(`conc_${drugName}`).value);
-  const route = document.getElementById(`route_${drugName}`).value;
-  const weight = parseFloat(document.getElementById('pweight').value);
-  if (!(weight > 0) || !(dose >= 0) || !(concentration > 0)) return;
-  const totalMg = weight * dose;
-  const totalMl = totalMg / concentration;
-  currentMedications.push({ name: drugName, dose: `${dose} mg/kg = ${totalMg.toFixed(3)} mg / ${totalMl.toFixed(3)} mL`, route });
-  renderMedications();
-  const row = document.querySelector(`#medCalcTable tr[data-drug-name="${drugName}"]`);
-  if (row) {
-    const checkbox = row.querySelector('.med-use-toggle');
-    if (checkbox) checkbox.checked = true;
-  }
-}
-
-function getEmergencyDoseResult(drug, weight, concentration){
-  let totalDose = null;
-  let totalMl = null;
-  let displayUnit = drug.unit || 'mg';
-
-  if (weight > 0 && concentration > 0) {
-    if (drug.unit === 'mcg/kg') {
-      totalDose = weight * drug.dose;
-      totalMl = (totalDose / 1000) / concentration;
-      displayUnit = 'mcg';
-    } else if (drug.unit === 'U/kg') {
-      totalDose = weight * drug.dose;
-      totalMl = totalDose / concentration;
-      displayUnit = 'U';
-    } else {
-      totalDose = weight * drug.dose;
-      totalMl = totalDose / concentration;
-      displayUnit = 'mg';
-    }
-  }
-
-  return { totalDose, totalMl, displayUnit };
-}
-
-function buildEmergencyDrugRow(drugName, drug){
-  const weight = parseFloat(document.getElementById('pweight').value);
-  const result = getEmergencyDoseResult(drug, weight, drug.concentration);
-  const concUnit = drug.concentrationUnit || 'mg/mL';
-  const safeDrugName = drugName.replace(/'/g, "\\'");
-
-  return `
-    <tr data-emerg-drug-name="${drugName}">
-      <td><input type="checkbox" class="emerg-use-toggle" onchange="toggleEmergencyUsed('${safeDrugName}')"></td>
-      <td><strong>${drugName}</strong><br><span class="muted">${drug.notes}</span></td>
-      <td>${drug.dose} ${drug.unit}</td>
-      <td><input type="number" step="0.001" id="emerg_conc_${drugName}" value="${drug.concentration}" oninput="updateEmergencyRow('${safeDrugName}')"><div class="muted">${concUnit}</div></td>
-      <td>
-        <select id="emerg_route_${drugName}" onchange="updateEmergencyRow('${safeDrugName}')">
-          <option ${drug.route === 'IV' ? 'selected' : ''}>IV</option>
-          <option ${drug.route === 'IO' ? 'selected' : ''}>IO</option>
-          <option ${drug.route === 'ET' ? 'selected' : ''}>ET</option>
-          <option ${drug.route === 'IM' ? 'selected' : ''}>IM</option>
-          <option ${drug.route === 'Other' ? 'selected' : ''}>Other</option>
-        </select>
-      </td>
-      <td id="emerg_totaldose_${drugName}">${result.totalDose !== null ? result.totalDose.toFixed(3) + ' ' + result.displayUnit : '-'}</td>
-      <td id="emerg_totalml_${drugName}">${result.totalMl !== null ? result.totalMl.toFixed(3) + ' mL' : '-'}</td>
-      <td><input type="datetime-local" id="emerg_time1_${drugName}"></td>
-      <td><input type="datetime-local" id="emerg_time2_${drugName}"></td>
-      <td><input type="datetime-local" id="emerg_time3_${drugName}"></td>
-      <td><button type="button" class="mini-btn" onclick="addEmergencyMedicationFromChart('${safeDrugName}')">Add</button></td>
-    </tr>
-  `;
-}
-
-function renderEmergencyDrugChart(){
-  const table = document.getElementById('emergCalcTable');
-  if (!table) return;
-  const header = `
-    <tr>
-      <th>Use</th>
-      <th>Emergency Drug</th>
-      <th>RECOVER Dose</th>
-      <th>Conc.</th>
-      <th>Route</th>
-      <th>Total Dose</th>
-      <th>Total mL</th>
-      <th>Admin Time 1</th>
-      <th>Admin Time 2</th>
-      <th>Admin Time 3</th>
-      <th>Add</th>
-    </tr>`;
-  table.innerHTML = header + Object.keys(EMERGENCY_DRUG_LIBRARY).map(name => buildEmergencyDrugRow(name, EMERGENCY_DRUG_LIBRARY[name])).join('');
-  if (document.getElementById('autoHideUnusedEmergency').checked) hideUnusedEmergencyRows();
-}
-
-function updateEmergencyRow(drugName){
-  const weight = parseFloat(document.getElementById('pweight').value);
-  const drug = EMERGENCY_DRUG_LIBRARY[drugName];
-  const concentration = parseFloat(document.getElementById(`emerg_conc_${drugName}`).value);
-  if (!drug) return;
-  const result = getEmergencyDoseResult(drug, weight, concentration);
-  document.getElementById(`emerg_totaldose_${drugName}`).textContent = result.totalDose !== null ? `${result.totalDose.toFixed(3)} ${result.displayUnit}` : '-';
-  document.getElementById(`emerg_totalml_${drugName}`).textContent = result.totalMl !== null ? `${result.totalMl.toFixed(3)} mL` : '-';
-}
-
-function toggleEmergencyUsed(){
-  if (document.getElementById('autoHideUnusedEmergency').checked) hideUnusedEmergencyRows();
-}
-
-function hideUnusedEmergencyRows(){
-  document.querySelectorAll('#emergCalcTable tr[data-emerg-drug-name]').forEach(row => {
-    const checkbox = row.querySelector('.emerg-use-toggle');
-    row.classList.toggle('hidden-row', !checkbox.checked);
-  });
-}
-
-function showAllEmergencyRows(){
-  document.querySelectorAll('#emergCalcTable tr[data-emerg-drug-name]').forEach(row => row.classList.remove('hidden-row'));
-}
-
-function addEmergencyMedicationFromChart(drugName){
-  const drug = EMERGENCY_DRUG_LIBRARY[drugName];
-  const weight = parseFloat(document.getElementById('pweight').value);
-  const concentration = parseFloat(document.getElementById(`emerg_conc_${drugName}`).value);
-  const route = document.getElementById(`emerg_route_${drugName}`).value;
-  if (!drug || !(weight > 0) || !(concentration > 0)) return;
-
-  const result = getEmergencyDoseResult(drug, weight, concentration);
-  const time1 = document.getElementById(`emerg_time1_${drugName}`).value;
-  const time2 = document.getElementById(`emerg_time2_${drugName}`).value;
-  const time3 = document.getElementById(`emerg_time3_${drugName}`).value;
-  const timeList = [time1, time2, time3].filter(Boolean).join(' | ');
-
-  currentMedications.push({
-    name: `${drugName} (Emergency)`,
-    dose: `${drug.dose} ${drug.unit} = ${result.totalDose !== null ? result.totalDose.toFixed(3) : '-'} ${result.displayUnit} / ${result.totalMl !== null ? result.totalMl.toFixed(3) : '-'} mL${timeList ? ' • Times: ' + timeList : ''}`,
-    route: route
-  });
-  renderMedications();
-  const row = document.querySelector(`#emergCalcTable tr[data-emerg-drug-name="${drugName}"]`);
-  if (row) {
-    const checkbox = row.querySelector('.emerg-use-toggle');
-    if (checkbox) checkbox.checked = true;
-  }
-}
-
-function formatTime(date){
-  const h = date.getHours().toString().padStart(2,'0');
-  const m = date.getMinutes().toString().padStart(2,'0');
-  return `${h}:${m}`;
-}
-
 function addData(){
-  t++;
-  const startVal = document.getElementById('astart').value;
-  let label = `T${t}`;
-  if (startVal) {
-    const start = new Date(startVal);
-    const current = new Date(start.getTime() + (t-1)*5*60000);
-    label = formatTime(current);
-  }
-  data.labels.push(label);
-  ['hr','spo2','etco2','sbp','dbp','map','temp'].forEach((id,i)=>{
-    data.datasets[i].data.push(parseFloat(document.getElementById(id).value) || null);
-  });
-  chart.update();
+t++;
+data.labels.push(t);
+['hr','spo2','etco2','o2','iso'].forEach((id,i)=>{
+data.datasets[i].data.push(parseFloat(document.getElementById(id).value)||0);
+});
+chart.update();
 }
 
-function clearData(){
-  t = 0;
-  data.labels = [];
-  data.datasets.forEach(d => d.data = []);
-  chart.update();
+function calcFluid(){
+let w=document.getElementById('wt').value;
+let r=document.getElementById('rate').value;
+document.getElementById('total').value=(w*r)||'';
 }
-
-function addMedication(){
-  const medName = document.getElementById('medName').value.trim();
-  const medDose = document.getElementById('medDose').value.trim();
-  const medRoute = document.getElementById('medRoute').value;
-  if (!medName && !medDose) return;
-  currentMedications.push({ name: medName, dose: medDose, route: medRoute });
-  renderMedications();
-  document.getElementById('medName').value = '';
-  document.getElementById('medDose').value = '';
-  document.getElementById('medRoute').value = 'IV';
+function calcBolus(){
+let w=wt.value, b=bolus.value;
+bolusOut.value=(w*b)||'';
 }
-
-function renderMedications(){
-  const table = document.getElementById('medTable');
-  table.innerHTML = '<tr><th>Medication</th><th>Dose</th><th>Route</th></tr>';
-  currentMedications.forEach(m => {
-    table.innerHTML += `<tr><td>${m.name}</td><td>${m.dose}</td><td>${m.route}</td></tr>`;
-  });
+function calcShock(){
+let w=wt.value;
+let s=document.getElementById('species').value.includes('Dog')?90:60;
+shockOut.value=w*s;
 }
-
-function addPatient(){
-  const p = {
-    name: document.getElementById('pname').value,
-    code: document.getElementById('pcode').value,
-    weight: document.getElementById('pweight').value,
-    type: document.getElementById('ptype').value,
-    sex: document.getElementById('sex').value,
-    asa: document.getElementById('asa').value,
-    ett: document.getElementById('ett').value,
-    intubationTime: document.getElementById('intubationTime').value,
-    astart: document.getElementById('astart').value,
-    aend: document.getElementById('aend').value,
-    recoveryTime: document.getElementById('recoveryTime').value,
-    extubationTime: document.getElementById('extubationTime').value,
-    fluidType: document.getElementById('fluidType').value,
-    fluidRate: document.getElementById('fluidRatePerKg').value,
-    fluidTotalRate: document.getElementById('fluidTotalRate').value,
-    fluidNote: document.getElementById('fluidNote').value,
-    notes: document.getElementById('additionalNotes').value,
-    medications: [...currentMedications]
-  };
-  patients.push(p);
-  renderPatients();
-  renderSummary(p);
+function calcDrip(){
+let ml=total.value, g=document.getElementById('gtt').value;
+dripOut.value=Math.round((ml*g)/60)||'';
 }
-
-function renderPatients(){
-  const tbl = document.getElementById('ptable');
-  tbl.innerHTML = '<tr><th>Name</th><th>Code</th><th>Type</th><th>ASA</th><th>Anes Start</th><th>Anes End</th></tr>';
-  patients.forEach(p => {
-    tbl.innerHTML += `<tr><td>${p.name}</td><td>${p.code}</td><td>${p.type}</td><td>${p.asa}</td><td>${p.astart || ''}</td><td>${p.aend || ''}</td></tr>`;
-  });
-}
-
-function renderSummary(p){
-  const medText = p.medications.length ? p.medications.map(m => `${m.name} (${m.dose}, ${m.route})`).join('; ') : 'No medications added';
-  document.getElementById('recordSummary').innerHTML = `
-    <div><strong>${p.name || 'Unnamed patient'}</strong> • ${p.type || ''} • ${p.sex || ''} • ASA ${p.asa || ''}</div>
-    <div>Weight: ${p.weight || '-'} kg | ET Tube: ${p.ett || '-'}</div>
-    <div>Intubation: ${p.intubationTime || '-'} | Start: ${p.astart || '-'} | End: ${p.aend || '-'}</div>
-    <div>Recovery: ${p.recoveryTime || '-'} | Extubation: ${p.extubationTime || '-'}</div>
-    <div>Fluids: ${p.fluidType || '-'} at ${p.fluidRate || '-'} mL/kg/hr • ${p.fluidTotalRate || '-'}</div>
-    <div>Fluid Note: ${p.fluidNote || 'None'}</div>
-    <div>Medications: ${medText}</div>
-    <div>Notes: ${p.notes || 'None'}</div>
-  `;
-}
-
-renderMedications();
-renderMedicationChart();
-renderEmergencyDrugChart();
-updateFluidCalculator();
 </script>
 
 </body>
