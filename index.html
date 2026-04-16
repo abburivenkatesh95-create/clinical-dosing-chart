@@ -1,32 +1,723 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Dosing Chart</title>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vet Radar - Anesthesia Monitoring</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-body { font-family: Arial; background:#0b0f14; color:#e6edf3; padding:20px;}
-table { border-collapse: collapse; width:100%; }
-th, td { border:1px solid #2f3b4a; padding:8px; text-align:center;}
-th { background:#1f2a36; }
-td { background:#0f1620; }
-input { width:100%; background:transparent; border:none; color:#e6edf3; text-align:center;}
+body { font-family: Arial, sans-serif; margin:0; background:#0f172a; color:#e2e8f0; }
+header { background:#1e293b; padding:15px; text-align:center; font-size:22px; }
+.container {
+  display:grid;
+  grid-template-columns: 1fr 1fr;
+  gap:10px;
+  padding:10px;
+  align-items:start;
+}
+.card { background:#111827; padding:15px; border-radius:10px; overflow:visible; }
+.card-full { grid-column: 1 / -1; }
+label { font-size:12px; margin-top:8px; display:block; }
+input, select, textarea {
+  width:100%; padding:6px; margin-top:4px; border-radius:5px; border:none;
+  background:#0b1220; color:white; box-sizing:border-box;
+}
+textarea { min-height:80px; resize:vertical; }
+button { margin-top:8px; padding:8px; width:100%; background:#2563eb; color:white; border:none; border-radius:5px; cursor:pointer; }
+button:hover { background:#1d4ed8; }
+.small-btn, .mini-btn { width:auto; padding:6px 10px; }
+.inline-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.vitals-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+canvas { background:#0b1220; border-radius:10px; }
+.chart-wrapper { height:560px; }
+.table-wrap {
+  width:100%;
+  overflow-x:auto;
+  overflow-y:visible;
+  margin-top:10px;
+  border:1px solid #334155;
+  border-radius:8px;
+}
+.table {
+  width:100%;
+  min-width:1100px;
+  border-collapse:collapse;
+  font-size:11px;
+  margin-top:0;
+}
+.table.table-compact { min-width:700px; }
+.table th,.table td { border:1px solid #334155; padding:6px; vertical-align:top; white-space:nowrap; }
+.table th { position:sticky; top:0; background:#172033; z-index:2; }
+.section-title { margin-top:14px; font-size:14px; font-weight:bold; color:#93c5fd; }
+.med-row, .calculator-box { background:#0b1220; border:1px solid #334155; border-radius:8px; padding:10px; margin-top:8px; }
+.summary-box { background:#0b1220; border-radius:8px; padding:10px; margin-top:10px; font-size:12px; }
+.muted { color:#94a3b8; font-size:11px; }
+.result-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+.result-pill { background:#111827; border:1px solid #334155; border-radius:8px; padding:8px; font-size:12px; }
+.med-chart-controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.med-chart-controls button { width:auto; }
+.checkbox-inline { display:flex; align-items:center; gap:8px; margin-top:8px; font-size:12px; }
+.checkbox-inline input { width:auto; margin:0; }
+.hidden-row { display:none; }
+.med-chart-table td input, .med-chart-table td select { margin-top:0; min-width:90px; }
+@media (max-width: 1200px) {
+  .container { grid-template-columns: 1fr; }
+  .card-full { grid-column: auto; }
+}
 </style>
 </head>
 <body>
-<h2>Editable Dosing Chart</h2>
-<table>
-<tr><th></th><th>Patient Name</th><th></th><th></th><th></th><th>YES</th><th>NO</th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th><th></th></tr><tr><td contenteditable="true"></td><td contenteditable="true">Procedure</td><td contenteditable="true">Other</td><td contenteditable="true"></td><td contenteditable="true">IV FLUIDS?</td><td contenteditable="true">False</td><td contenteditable="true">False</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Date</td><td contenteditable="true">2026-04-15 00:00:00</td><td contenteditable="true"></td><td contenteditable="true">FLUID TYPE:</td><td contenteditable="true">LRS</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true">Dose (mL/kg/hr)</td><td contenteditable="true">FLUID RATE (mL/hr)</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Patient Weight (kgs)</td><td contenteditable="true">10</td><td contenteditable="true">kg</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true">0</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">ORAL PREMEDICATIONS</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Drug</td><td contenteditable="true">Dose (mg/kg)</td><td contenteditable="true">Calculation 
-(FOR DOCTOR 
-INFO ONLY)</td><td contenteditable="true">Amount to give 
-(mg)</td><td contenteditable="true">Route</td><td contenteditable="true">Initials</td><td contenteditable="true">Time Given</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Gabapentin</td><td contenteditable="true">10</td><td contenteditable="true">100</td><td contenteditable="true">none</td><td contenteditable="true">PO</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Trazodone</td><td contenteditable="true">5</td><td contenteditable="true">50</td><td contenteditable="true">none</td><td contenteditable="true">PO</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Cerenia</td><td contenteditable="true">2</td><td contenteditable="true">20</td><td contenteditable="true">none</td><td contenteditable="true">PO</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">INJECTIBLE MEDICATIONS</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Drug</td><td contenteditable="true">Dose (mcg/kg)</td><td contenteditable="true">Calculation (mL)
-(FOR DOCTOR 
-INFO ONLY)</td><td contenteditable="true">Amount to give 
-(mL)</td><td contenteditable="true">Route</td><td contenteditable="true">Initials</td><td contenteditable="true">Time Given</td><td contenteditable="true">Concentration (mcg/mL)</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Dexmedetomidine</td><td contenteditable="true">5</td><td contenteditable="true">0.1</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">500</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Antisedan</td><td contenteditable="true"></td><td contenteditable="true">0.1</td><td contenteditable="true"></td><td contenteditable="true">IM</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">5000</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Drug</td><td contenteditable="true">Dose (mg/kg)</td><td contenteditable="true">Calculation (mL)
-(FOR DOCTOR 
-USE ONLY)</td><td contenteditable="true">Amount to give 
-(mL)</td><td contenteditable="true">Route</td><td contenteditable="true">Initials</td><td contenteditable="true">Time Given</td><td contenteditable="true">Concentration (mg/mL)</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Methadone</td><td contenteditable="true">0.2</td><td contenteditable="true">0.2</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">10</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Hydromorphone</td><td contenteditable="true">0.1</td><td contenteditable="true">0.1</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">10</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Buprenorphine</td><td contenteditable="true">0.02</td><td contenteditable="true">0.33333333333333337</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">0.6</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Ketamine</td><td contenteditable="true">2</td><td contenteditable="true">0.2</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">100</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Butorphanol</td><td contenteditable="true">0.2</td><td contenteditable="true">0.2</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">10</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Midazolam</td><td contenteditable="true">0.2</td><td contenteditable="true">0.4</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">5</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Acepromazine</td><td contenteditable="true">0.01</td><td contenteditable="true">0.1</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">1</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Propofol</td><td contenteditable="true">5</td><td contenteditable="true">5</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">10</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Alfaxalone</td><td contenteditable="true">3</td><td contenteditable="true">3</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">10</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Cerenia</td><td contenteditable="true">1</td><td contenteditable="true">1</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">10</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Onsior</td><td contenteditable="true">2</td><td contenteditable="true">1</td><td contenteditable="true"></td><td contenteditable="true">SQ</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">20</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Carprofen</td><td contenteditable="true">2.2</td><td contenteditable="true">0.44</td><td contenteditable="true"></td><td contenteditable="true">SQ</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">50</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Convenia</td><td contenteditable="true">8</td><td contenteditable="true">1</td><td contenteditable="true"></td><td contenteditable="true">SQ</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">80</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Unasyn</td><td contenteditable="true">30</td><td contenteditable="true">1.2</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">250</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Cefazolin</td><td contenteditable="true">22</td><td contenteditable="true">0.6666666666666666</td><td contenteditable="true"></td><td contenteditable="true">IV</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">330</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Bupivicaine</td><td contenteditable="true">1</td><td contenteditable="true">2</td><td contenteditable="true"></td><td contenteditable="true">Local Block</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">5</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">False</td><td contenteditable="true">Lidocaine</td><td contenteditable="true">2</td><td contenteditable="true">1</td><td contenteditable="true"></td><td contenteditable="true">Local Block</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true">20</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">EMERGENCY DRUGS</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">ARREST</td><td contenteditable="true">Amount to 
-give (mL)</td><td contenteditable="true">Initials</td><td contenteditable="true">Time Given</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">*Every other round 
-CPR</td><td contenteditable="true">Epi Low (0.01mg/kg) </td><td contenteditable="true">0.1</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Epi High (0.1mg/kg)</td><td contenteditable="true">1</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true">*2 doses max</td><td contenteditable="true">Atropine (0.04mg/kg)</td><td contenteditable="true">1</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">REVERSAL</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Naloxone (0.04mg/kg)</td><td contenteditable="true">1</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Flumazenil (0.01mg/kg)</td><td contenteditable="true">1</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Atipamezole (100ug/kg)</td><td contenteditable="true">0.2</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">ANTI-ARRHYTHMIC</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Lidocaine DOGS (2mg/kg)</td><td contenteditable="true">1</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Lidocaine CATS (0.2mg/kg)</td><td contenteditable="true">0.1</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">OTHER</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Glycopyrrolate (0.01 mg/kg)</td><td contenteditable="true">0.5</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr><tr><td contenteditable="true"></td><td contenteditable="true">Furosemide (8mg/kg)</td><td contenteditable="true">1.6</td><td contenteditable="true">___________</td><td contenteditable="true">__________</td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td><td contenteditable="true"></td></tr>
-</table>
+<header>Vet Radar - Anesthesia Monitoring</header>
+
+<div class="container">
+
+<div class="card">
+  <h3>Patient & Anesthesia Record</h3>
+
+  <label>Patient Name</label>
+  <input id="pname" placeholder="Patient name">
+
+  <label>Patient Code</label>
+  <input id="pcode" placeholder="Patient code">
+
+  <label>Weight (kg)</label>
+  <input id="pweight" type="number" step="0.01" placeholder="Weight in kg" oninput="updateAllCalculators()">
+
+  <div class="inline-grid">
+    <div>
+      <label>Type</label>
+      <select id="ptype" onchange="updateAllCalculators()"><option>Canine</option><option>Feline</option><option>Other</option></select>
+    </div>
+    <div>
+      <label>Sex</label>
+      <select id="sex"><option>Male</option><option>Female</option><option>Male Neutered</option><option>Female Neutered</option></select>
+    </div>
+  </div>
+
+  <div class="inline-grid">
+    <div>
+      <label>ASA Status</label>
+      <select id="asa"><option>I</option><option>II</option><option>III</option><option>IV</option></select>
+    </div>
+    <div>
+      <label>ET Tube Size</label>
+      <input id="ett" placeholder="e.g. 7.5">
+    </div>
+  </div>
+
+  <div class="section-title">Timing</div>
+  <label>Time of Intubation</label>
+  <input id="intubationTime" type="datetime-local">
+
+  <label>Anesthesia Start Time</label>
+  <input id="astart" type="datetime-local">
+
+  <label>Anesthesia End Time</label>
+  <input id="aend" type="datetime-local">
+
+  <label>Recovery Time</label>
+  <input id="recoveryTime" type="datetime-local">
+
+  <label>Extubation Time</label>
+  <input id="extubationTime" type="datetime-local">
+
+  <div class="section-title">Additional Notes</div>
+  <textarea id="additionalNotes" placeholder="Enter anesthesia notes, events, complications, positioning, fluids, etc."></textarea>
+
+  <div class="section-title">Medication Chart</div>
+  <div class="calculator-box">
+    <div class="muted">All medications in the anesthesia chart are calculated from the patient weight. Edit dose, concentration, or route as needed.</div>
+    <div class="med-chart-controls">
+      <button type="button" onclick="renderMedicationChart()">Refresh Chart</button>
+      <button type="button" onclick="showAllMedicationRows()">Show All</button>
+      <button type="button" onclick="hideUnusedMedicationRows()">Hide Unused</button>
+    </div>
+    <div class="checkbox-inline">
+      <input id="autoHideUnused" type="checkbox" onchange="renderMedicationChart()">
+      <label for="autoHideUnused" style="margin-top:0;">Auto-hide medications not in use</label>
+    </div>
+    <div class="table-wrap"><table class="table med-chart-table" id="medCalcTable">
+      <tr>
+        <th>Use</th>
+        <th>Medication</th>
+        <th>Dose Range</th>
+        <th>Dose Used<br>(mg/kg)</th>
+        <th>Conc.<br>(mg/mL)</th>
+        <th>Route</th>
+        <th>Total mg</th>
+        <th>Total mL</th>
+        <th>Add</th>
+      </tr>
+    </table></div>
+  </div>
+
+  <div class="section-title">Medications Administered</div>
+  <div class="med-row">
+    <label>Medication Name</label>
+    <input id="medName" placeholder="e.g. Methadone">
+
+    <div class="inline-grid">
+      <div>
+        <label>Dose Administered</label>
+        <input id="medDose" placeholder="e.g. 0.2 mg/kg or 2 mg / 0.2 mL">
+      </div>
+      <div>
+        <label>Route of Administration</label>
+        <select id="medRoute">
+          <option>IV</option>
+          <option>IM</option>
+          <option>SC</option>
+          <option>PO</option>
+          <option>ET</option>
+          <option>CRI</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <button class="small-btn" onclick="addMedication()">Add Manual Medication</button>
+  </div>
+
+  <div class="table-wrap"><table class="table table-compact" id="medTable">
+    <tr><th>Medication</th><th>Dose</th><th>Route</th></tr>
+  </table></div>
+
+  <button onclick="addPatient()">Save Full Record</button>
+
+  <div class="table-wrap"><table class="table table-compact" id="ptable">
+    <tr><th>Name</th><th>Code</th><th>Type</th><th>ASA</th><th>Anes Start</th><th>Anes End</th></tr>
+  </table></div>
+</div>
+
+<div class="card">
+  <h3>Vitals</h3>
+  <div class="med-row">
+    <label>Medication Name</label>
+    <input id="medName" placeholder="e.g. Methadone">
+
+    <div class="inline-grid">
+      <div>
+        <label>Dose Administered</label>
+        <input id="medDose" placeholder="e.g. 0.2 mg/kg or 2 mg / 0.2 mL">
+      </div>
+      <div>
+        <label>Route of Administration</label>
+        <select id="medRoute">
+          <option>IV</option>
+          <option>IM</option>
+          <option>SC</option>
+          <option>PO</option>
+          <option>ET</option>
+          <option>CRI</option>
+          <option>Other</option>
+        </select>
+      </div>
+    </div>
+    <button class="small-btn" onclick="addMedication()">Add Manual Medication</button>
+  </div>
+
+  <div class="table-wrap"><table class="table table-compact" id="medTable">
+    <tr><th>Medication</th><th>Dose</th><th>Route</th></tr>
+  </table></div>
+
+  <button onclick="addPatient()">Save Full Record</button>
+
+  <div class="table-wrap"><table class="table table-compact" id="ptable">
+    <tr><th>Name</th><th>Code</th><th>Type</th><th>ASA</th><th>Anes Start</th><th>Anes End</th></tr>
+  </table></div>
+</div>
+
+<div class="card">
+  <h3>Vitals</h3>
+  <div class="vitals-grid">
+    <input id="hr" placeholder="HR">
+    <input id="spo2" placeholder="SpO2">
+    <input id="etco2" placeholder="ETCO2">
+    <input id="sbp" placeholder="SBP">
+    <input id="dbp" placeholder="DBP">
+    <input id="map" placeholder="MAP">
+    <input id="temp" placeholder="Temp">
+  </div>
+  <button onclick="addData()">Add</button>
+  <button onclick="clearData()">Clear</button>
+
+  <div class="summary-box">
+    <strong>Current Record Summary</strong>
+    <div id="recordSummary">No record saved yet.</div>
+  </div>
+</div>
+
+<div class="card card-full">
+  <h3>Monitoring Graph</h3>
+  <div class="chart-wrapper">
+    <canvas id="chart"></canvas>
+  </div>
+</div>
+
+<div class="card card-full">
+  <div class="section-title">Emergency Drug Chart (RECOVER CPR)</div>
+  <div class="calculator-box">
+    <div class="muted">All emergency drugs are calculated from the patient weight. You can edit concentration, route, and administered times before adding them to the medication log.</div>
+    <div class="med-chart-controls">
+      <button type="button" onclick="renderEmergencyDrugChart()">Refresh Emergency Chart</button>
+      <button type="button" onclick="showAllEmergencyRows()">Show All</button>
+      <button type="button" onclick="hideUnusedEmergencyRows()">Hide Unused</button>
+    </div>
+    <div class="checkbox-inline">
+      <input id="autoHideUnusedEmergency" type="checkbox" onchange="renderEmergencyDrugChart()">
+      <label for="autoHideUnusedEmergency" style="margin-top:0;">Auto-hide emergency drugs not in use</label>
+    </div>
+    <div class="table-wrap"><table class="table med-chart-table" id="emergCalcTable">
+      <tr>
+        <th>Use</th>
+        <th>Emergency Drug</th>
+        <th>RECOVER Dose</th>
+        <th>Conc.</th>
+        <th>Route</th>
+        <th>Total Dose</th>
+        <th>Total mL</th>
+        <th>Admin Time 1</th>
+        <th>Admin Time 2</th>
+        <th>Admin Time 3</th>
+        <th>Add</th>
+      </tr>
+    </table></div>
+  </div>
+
+</div>
+
+<script>
+let t = 0;
+let patients = [];
+let currentMedications = [];
+
+const EMERGENCY_DRUG_LIBRARY = {
+  'Epinephrine': { unit: 'mg/kg', dose: 0.01, concentration: 1, route: 'IV', notes: 'RECOVER low-dose epinephrine. High-dose epinephrine is no longer recommended.' },
+  'Vasopressin': { unit: 'U/kg', dose: 0.8, concentration: 20, concentrationUnit: 'U/mL', route: 'IV', notes: 'Vasoconstrictor used in CPR algorithms.' },
+  'Atropine': { unit: 'mg/kg', dose: 0.05, concentration: 0.54, route: 'IV', notes: 'Use early if indicated; if used, give a single early dose and do not repeat.' },
+  'Lidocaine': { unit: 'mg/kg', dose: 2, concentration: 20, route: 'IV', notes: 'Anti-arrhythmic. Give over 2-4 minutes.' },
+  'Amiodarone': { unit: 'mg/kg', dose: 5, concentration: 50, route: 'IV', notes: 'Anti-arrhythmic. Give over 2-4 minutes.' },
+  'Esmolol': { unit: 'mg/kg', dose: 0.5, concentration: 10, route: 'IV', notes: 'Administer over 3-5 minutes.' },
+  'Naloxone': { unit: 'mg/kg', dose: 0.04, concentration: 0.4, route: 'IV', notes: 'Consider after opioid exposure once priority CPR interventions have started.' },
+  'Flumazenil': { unit: 'mg/kg', dose: 0.01, concentration: 0.1, route: 'IV', notes: 'Reversal option when benzodiazepines are relevant.' },
+  'Atipamezole': { unit: 'mcg/kg', dose: 100, concentration: 5, concentrationUnit: 'mg/mL', route: 'IM', notes: 'Alpha-2 reversal.' }
+};
+
+const DRUG_LIBRARY = {
+  'Acepromazine': { concentration: 10, route: 'IM', canine: { low: 0.01, high: 0.05 }, feline: { low: 0.01, high: 0.05 }, other: { low: 0.01, high: 0.05 }, notes: 'Phenothiazine tranquilizer' },
+  'Alfaxalone': { concentration: 10, route: 'IV', canine: { low: 1.5, high: 3 }, feline: { low: 1, high: 3 }, other: { low: 1, high: 3 }, notes: 'Induction dose to effect' },
+  'Atropine': { concentration: 0.54, route: 'IV', canine: { low: 0.02, high: 0.04 }, feline: { low: 0.02, high: 0.04 }, other: { low: 0.02, high: 0.04 }, notes: 'Anticholinergic' },
+  'Buprenorphine': { concentration: 0.3, route: 'IV', canine: { low: 0.01, high: 0.02 }, feline: { low: 0.01, high: 0.03 }, other: { low: 0.01, high: 0.02 }, notes: 'Partial mu opioid' },
+  'Butorphanol': { concentration: 10, route: 'IV', canine: { low: 0.1, high: 0.4 }, feline: { low: 0.1, high: 0.4 }, other: { low: 0.1, high: 0.4 }, notes: 'Kappa agonist / mu antagonist' },
+  'Dexmedetomidine': { concentration: 0.5, route: 'IM', canine: { low: 0.001, high: 0.01 }, feline: { low: 0.002, high: 0.01 }, other: { low: 0.001, high: 0.01 }, notes: 'Alpha-2 agonist' },
+  'Diazepam': { concentration: 5, route: 'IV', canine: { low: 0.2, high: 0.5 }, feline: { low: 0.2, high: 0.5 }, other: { low: 0.2, high: 0.5 }, notes: 'Benzodiazepine' },
+  'Glycopyrrolate': { concentration: 0.2, route: 'IV', canine: { low: 0.005, high: 0.01 }, feline: { low: 0.005, high: 0.01 }, other: { low: 0.005, high: 0.01 }, notes: 'Anticholinergic' },
+  'Hydromorphone': { concentration: 2, route: 'IV', canine: { low: 0.05, high: 0.2 }, feline: { low: 0.025, high: 0.1 }, other: { low: 0.025, high: 0.1 }, notes: 'Full mu opioid' },
+  'Ketamine': { concentration: 100, route: 'IV', canine: { low: 1, high: 5 }, feline: { low: 1, high: 5 }, other: { low: 1, high: 5 }, notes: 'Dissociative anesthetic' },
+  'Lidocaine': { concentration: 20, route: 'IV', canine: { low: 1, high: 2 }, feline: { low: 0.1, high: 0.5 }, other: { low: 0.1, high: 1 }, notes: 'Local anesthetic / antiarrhythmic' },
+  'Maropitant': { concentration: 10, route: 'SC', canine: { low: 1, high: 1 }, feline: { low: 1, high: 1 }, other: { low: 1, high: 1 }, notes: 'Antiemetic' },
+  'Methadone': { concentration: 10, route: 'IV', canine: { low: 0.1, high: 0.3 }, feline: { low: 0.1, high: 0.3 }, other: { low: 0.1, high: 0.3 }, notes: 'Full mu opioid' },
+  'Midazolam': { concentration: 5, route: 'IV', canine: { low: 0.1, high: 0.3 }, feline: { low: 0.1, high: 0.3 }, other: { low: 0.1, high: 0.3 }, notes: 'Benzodiazepine' },
+  'Propofol': { concentration: 10, route: 'IV', canine: { low: 2, high: 6 }, feline: { low: 2, high: 8 }, other: { low: 2, high: 6 }, notes: 'Induction dose to effect' }
+};
+
+const data = {labels:[],datasets:[
+  {label:'HR',data:[],borderColor:'#ef4444',backgroundColor:'#ef4444',pointStyle:'circle',pointRadius:5,yAxisID:'y'},
+  {label:'SpO2',data:[],borderColor:'#22c55e',backgroundColor:'#22c55e',pointStyle:'triangle',pointRadius:6,yAxisID:'y1'},
+  {label:'ETCO2',data:[],borderColor:'#f97316',backgroundColor:'#f97316',pointStyle:'rectRot',pointRadius:6,yAxisID:'y'},
+  {label:'SBP',data:[],borderColor:'#06b6d4',backgroundColor:'#06b6d4',pointStyle:'rect',pointRadius:5,yAxisID:'y'},
+  {label:'DBP',data:[],borderColor:'#3b82f6',backgroundColor:'#3b82f6',pointStyle:'cross',pointRadius:6,yAxisID:'y'},
+  {label:'MAP',data:[],borderColor:'#eab308',backgroundColor:'#eab308',pointStyle:'star',pointRadius:7,yAxisID:'y'},
+  {label:'Temp',data:[],borderColor:'#ec4899',backgroundColor:'#ec4899',pointStyle:'rectRounded',pointRadius:6,yAxisID:'y1'}
+]};
+
+const chart = new Chart(document.getElementById('chart'), {
+  type:'line',
+  data:data,
+  options:{
+    responsive:true,
+    maintainAspectRatio:false,
+    animation:false,
+    plugins:{legend:{labels:{color:'white'}}},
+    elements:{line:{tension:0.3}},
+    scales:{
+      x:{
+        ticks:{color:'white'}
+      },
+      y:{
+        type:'linear',
+        position:'left',
+        min:0,
+        max:200,
+        ticks:{color:'white'},
+        grid:{color:'#334155'}
+      },
+      y1:{
+        type:'linear',
+        position:'right',
+        min:30,
+        max:100,
+        ticks:{color:'white'},
+        grid:{drawOnChartArea:false}
+      }
+    }
+  }
+});
+
+function getSpeciesKey(){
+  const raw = document.getElementById('ptype').value.toLowerCase();
+  if (raw.includes('canine')) return 'canine';
+  if (raw.includes('feline')) return 'feline';
+  return 'other';
+}
+
+function getMidDose(range){
+  return (range.low + range.high) / 2;
+}
+
+function updateAllCalculators(){
+  renderMedicationChart();
+  renderEmergencyDrugChart();
+}
+
+function buildMedicationChartRow(drugName, drug){
+  const species = getSpeciesKey();
+  const range = drug[species] || drug.other;
+  const doseUsed = getMidDose(range);
+  const weight = parseFloat(document.getElementById('pweight').value);
+  const totalMg = (weight > 0) ? (weight * doseUsed) : null;
+  const totalMl = (totalMg !== null && drug.concentration > 0) ? (totalMg / drug.concentration) : null;
+  const safeDrugName = drugName.replace(/'/g, "\\'");
+
+  return `
+    <tr data-drug-name="${drugName}">
+      <td><input type="checkbox" class="med-use-toggle" onchange="toggleMedicationUsed('${safeDrugName}')"></td>
+      <td><strong>${drugName}</strong><br><span class="muted">${drug.notes}</span></td>
+      <td>${range.low} - ${range.high} mg/kg</td>
+      <td><input type="number" step="0.001" id="dose_${drugName}" value="${doseUsed.toFixed(3)}" oninput="updateMedicationRow('${safeDrugName}')"></td>
+      <td><input type="number" step="0.001" id="conc_${drugName}" value="${drug.concentration}" oninput="updateMedicationRow('${safeDrugName}')"></td>
+      <td>
+        <select id="route_${drugName}" onchange="updateMedicationRow('${safeDrugName}')">
+          <option ${drug.route === 'IV' ? 'selected' : ''}>IV</option>
+          <option ${drug.route === 'IM' ? 'selected' : ''}>IM</option>
+          <option ${drug.route === 'SC' ? 'selected' : ''}>SC</option>
+          <option ${drug.route === 'PO' ? 'selected' : ''}>PO</option>
+          <option ${drug.route === 'ET' ? 'selected' : ''}>ET</option>
+          <option ${drug.route === 'CRI' ? 'selected' : ''}>CRI</option>
+          <option ${drug.route === 'Other' ? 'selected' : ''}>Other</option>
+        </select>
+      </td>
+      <td id="totalmg_${drugName}">${totalMg !== null ? totalMg.toFixed(3) + ' mg' : '-'}</td>
+      <td id="totalml_${drugName}">${totalMl !== null ? totalMl.toFixed(3) + ' mL' : '-'}</td>
+      <td><button type="button" class="mini-btn" onclick="addMedicationFromChart('${safeDrugName}')">Add</button></td>
+    </tr>
+  `;
+}
+
+function renderMedicationChart(){
+  const table = document.getElementById('medCalcTable');
+  if (!table) return;
+  const header = `
+    <tr>
+      <th>Use</th>
+      <th>Medication</th>
+      <th>Dose Range</th>
+      <th>Dose Used<br>(mg/kg)</th>
+      <th>Conc.<br>(mg/mL)</th>
+      <th>Route</th>
+      <th>Total mg</th>
+      <th>Total mL</th>
+      <th>Add</th>
+    </tr>`;
+  table.innerHTML = header + Object.keys(DRUG_LIBRARY).sort().map(name => buildMedicationChartRow(name, DRUG_LIBRARY[name])).join('');
+  if (document.getElementById('autoHideUnused').checked) hideUnusedMedicationRows();
+}
+
+function updateMedicationRow(drugName){
+  const weight = parseFloat(document.getElementById('pweight').value);
+  const dose = parseFloat(document.getElementById(`dose_${drugName}`).value);
+  const concentration = parseFloat(document.getElementById(`conc_${drugName}`).value);
+  const totalMg = (weight > 0 && dose >= 0) ? weight * dose : null;
+  const totalMl = (totalMg !== null && concentration > 0) ? totalMg / concentration : null;
+  document.getElementById(`totalmg_${drugName}`).textContent = totalMg !== null ? `${totalMg.toFixed(3)} mg` : '-';
+  document.getElementById(`totalml_${drugName}`).textContent = totalMl !== null ? `${totalMl.toFixed(3)} mL` : '-';
+}
+
+function toggleMedicationUsed(){
+  if (document.getElementById('autoHideUnused').checked) hideUnusedMedicationRows();
+}
+
+function hideUnusedMedicationRows(){
+  document.querySelectorAll('#medCalcTable tr[data-drug-name]').forEach(row => {
+    const checkbox = row.querySelector('.med-use-toggle');
+    row.classList.toggle('hidden-row', !checkbox.checked);
+  });
+}
+
+function showAllMedicationRows(){
+  document.querySelectorAll('#medCalcTable tr[data-drug-name]').forEach(row => row.classList.remove('hidden-row'));
+}
+
+function addMedicationFromChart(drugName){
+  const dose = parseFloat(document.getElementById(`dose_${drugName}`).value);
+  const concentration = parseFloat(document.getElementById(`conc_${drugName}`).value);
+  const route = document.getElementById(`route_${drugName}`).value;
+  const weight = parseFloat(document.getElementById('pweight').value);
+  if (!(weight > 0) || !(dose >= 0) || !(concentration > 0)) return;
+  const totalMg = weight * dose;
+  const totalMl = totalMg / concentration;
+  currentMedications.push({ name: drugName, dose: `${dose} mg/kg = ${totalMg.toFixed(3)} mg / ${totalMl.toFixed(3)} mL`, route });
+  renderMedications();
+  const row = document.querySelector(`#medCalcTable tr[data-drug-name="${drugName}"]`);
+  if (row) {
+    const checkbox = row.querySelector('.med-use-toggle');
+    if (checkbox) checkbox.checked = true;
+  }
+}
+
+function getEmergencyDoseResult(drug, weight, concentration){
+  let totalDose = null;
+  let totalMl = null;
+  let displayUnit = drug.unit || 'mg';
+
+  if (weight > 0 && concentration > 0) {
+    if (drug.unit === 'mcg/kg') {
+      totalDose = weight * drug.dose;
+      totalMl = (totalDose / 1000) / concentration;
+      displayUnit = 'mcg';
+    } else if (drug.unit === 'U/kg') {
+      totalDose = weight * drug.dose;
+      totalMl = totalDose / concentration;
+      displayUnit = 'U';
+    } else {
+      totalDose = weight * drug.dose;
+      totalMl = totalDose / concentration;
+      displayUnit = 'mg';
+    }
+  }
+
+  return { totalDose, totalMl, displayUnit };
+}
+
+function buildEmergencyDrugRow(drugName, drug){
+  const weight = parseFloat(document.getElementById('pweight').value);
+  const result = getEmergencyDoseResult(drug, weight, drug.concentration);
+  const concUnit = drug.concentrationUnit || 'mg/mL';
+  const safeDrugName = drugName.replace(/'/g, "\'");
+
+  return `
+    <tr data-emerg-drug-name="${drugName}">
+      <td><input type="checkbox" class="emerg-use-toggle" onchange="toggleEmergencyUsed('${safeDrugName}')"></td>
+      <td><strong>${drugName}</strong><br><span class="muted">${drug.notes}</span></td>
+      <td>${drug.dose} ${drug.unit}</td>
+      <td><input type="number" step="0.001" id="emerg_conc_${drugName}" value="${drug.concentration}" oninput="updateEmergencyRow('${safeDrugName}')"><div class="muted">${concUnit}</div></td>
+      <td>
+        <select id="emerg_route_${drugName}" onchange="updateEmergencyRow('${safeDrugName}')">
+          <option ${drug.route === 'IV' ? 'selected' : ''}>IV</option>
+          <option ${drug.route === 'IO' ? 'selected' : ''}>IO</option>
+          <option ${drug.route === 'ET' ? 'selected' : ''}>ET</option>
+          <option ${drug.route === 'IM' ? 'selected' : ''}>IM</option>
+          <option ${drug.route === 'Other' ? 'selected' : ''}>Other</option>
+        </select>
+      </td>
+      <td id="emerg_totaldose_${drugName}">${result.totalDose !== null ? result.totalDose.toFixed(3) + ' ' + result.displayUnit : '-'}</td>
+      <td id="emerg_totalml_${drugName}">${result.totalMl !== null ? result.totalMl.toFixed(3) + ' mL' : '-'}</td>
+      <td><input type="datetime-local" id="emerg_time1_${drugName}"></td>
+      <td><input type="datetime-local" id="emerg_time2_${drugName}"></td>
+      <td><input type="datetime-local" id="emerg_time3_${drugName}"></td>
+      <td><button type="button" class="mini-btn" onclick="addEmergencyMedicationFromChart('${safeDrugName}')">Add</button></td>
+    </tr>
+  `;
+}
+
+function renderEmergencyDrugChart(){
+  const table = document.getElementById('emergCalcTable');
+  if (!table) return;
+  const header = `
+    <tr>
+      <th>Use</th>
+      <th>Emergency Drug</th>
+      <th>RECOVER Dose</th>
+      <th>Conc.</th>
+      <th>Route</th>
+      <th>Total Dose</th>
+      <th>Total mL</th>
+      <th>Admin Time 1</th>
+      <th>Admin Time 2</th>
+      <th>Admin Time 3</th>
+      <th>Add</th>
+    </tr>`;
+  table.innerHTML = header + Object.keys(EMERGENCY_DRUG_LIBRARY).map(name => buildEmergencyDrugRow(name, EMERGENCY_DRUG_LIBRARY[name])).join('');
+  if (document.getElementById('autoHideUnusedEmergency').checked) hideUnusedEmergencyRows();
+}
+
+function updateEmergencyRow(drugName){
+  const weight = parseFloat(document.getElementById('pweight').value);
+  const drug = EMERGENCY_DRUG_LIBRARY[drugName];
+  const concentration = parseFloat(document.getElementById(`emerg_conc_${drugName}`).value);
+  if (!drug) return;
+  const result = getEmergencyDoseResult(drug, weight, concentration);
+  document.getElementById(`emerg_totaldose_${drugName}`).textContent = result.totalDose !== null ? `${result.totalDose.toFixed(3)} ${result.displayUnit}` : '-';
+  document.getElementById(`emerg_totalml_${drugName}`).textContent = result.totalMl !== null ? `${result.totalMl.toFixed(3)} mL` : '-';
+}
+
+function toggleEmergencyUsed(){
+  if (document.getElementById('autoHideUnusedEmergency').checked) hideUnusedEmergencyRows();
+}
+
+function hideUnusedEmergencyRows(){
+  document.querySelectorAll('#emergCalcTable tr[data-emerg-drug-name]').forEach(row => {
+    const checkbox = row.querySelector('.emerg-use-toggle');
+    row.classList.toggle('hidden-row', !checkbox.checked);
+  });
+}
+
+function showAllEmergencyRows(){
+  document.querySelectorAll('#emergCalcTable tr[data-emerg-drug-name]').forEach(row => row.classList.remove('hidden-row'));
+}
+
+function addEmergencyMedicationFromChart(drugName){
+  const drug = EMERGENCY_DRUG_LIBRARY[drugName];
+  const weight = parseFloat(document.getElementById('pweight').value);
+  const concentration = parseFloat(document.getElementById(`emerg_conc_${drugName}`).value);
+  const route = document.getElementById(`emerg_route_${drugName}`).value;
+  if (!drug || !(weight > 0) || !(concentration > 0)) return;
+
+  const result = getEmergencyDoseResult(drug, weight, concentration);
+  const time1 = document.getElementById(`emerg_time1_${drugName}`).value;
+  const time2 = document.getElementById(`emerg_time2_${drugName}`).value;
+  const time3 = document.getElementById(`emerg_time3_${drugName}`).value;
+  const timeList = [time1, time2, time3].filter(Boolean).join(' | ');
+
+  currentMedications.push({
+    name: `${drugName} (Emergency)`,
+    dose: `${drug.dose} ${drug.unit} = ${result.totalDose !== null ? result.totalDose.toFixed(3) : '-'} ${result.displayUnit} / ${result.totalMl !== null ? result.totalMl.toFixed(3) : '-'} mL${timeList ? ' • Times: ' + timeList : ''}`,
+    route: route
+  });
+  renderMedications();
+  const row = document.querySelector(`#emergCalcTable tr[data-emerg-drug-name="${drugName}"]`);
+  if (row) {
+    const checkbox = row.querySelector('.emerg-use-toggle');
+    if (checkbox) checkbox.checked = true;
+  }
+}
+
+function populateEmergencyDrugLibrary(){
+  renderEmergencyDrugChart();
+}
+
+function selectEmergencyDrug(){
+  renderEmergencyDrugChart();
+}
+
+function updateEmergencyCalculator(){
+  renderEmergencyDrugChart();
+}
+
+function addEmergencyMedication(){
+  renderEmergencyDrugChart();
+}
+
+function formatTime(date){
+  const h = date.getHours().toString().padStart(2,'0');
+  const m = date.getMinutes().toString().padStart(2,'0');
+  return `${h}:${m}`;
+}
+
+function addData(){
+  t++;
+
+  const startVal = document.getElementById('astart').value;
+  let label = `T${t}`;
+
+  if (startVal) {
+    const start = new Date(startVal);
+    const current = new Date(start.getTime() + (t-1)*5*60000);
+    label = formatTime(current);
+  }
+
+  data.labels.push(label);
+
+  ['hr','spo2','etco2','sbp','dbp','map','temp'].forEach((id,i)=>{
+    data.datasets[i].data.push(parseFloat(document.getElementById(id).value) || null);
+  });
+
+  chart.update();
+}
+
+function clearData(){
+  t = 0;
+  data.labels = [];
+  data.datasets.forEach(d => d.data = []);
+  chart.update();
+}
+
+function addMedication(){
+  const medName = document.getElementById('medName').value.trim();
+  const medDose = document.getElementById('medDose').value.trim();
+  const medRoute = document.getElementById('medRoute').value;
+  if (!medName && !medDose) return;
+  currentMedications.push({ name: medName, dose: medDose, route: medRoute });
+  renderMedications();
+  document.getElementById('medName').value = '';
+  document.getElementById('medDose').value = '';
+  document.getElementById('medRoute').value = 'IV';
+}
+
+function renderMedications(){
+  const table = document.getElementById('medTable');
+  table.innerHTML = '<tr><th>Medication</th><th>Dose</th><th>Route</th></tr>';
+  currentMedications.forEach(m => {
+    table.innerHTML += `<tr><td>${m.name}</td><td>${m.dose}</td><td>${m.route}</td></tr>`;
+  });
+}
+
+function addPatient(){
+  const p = {
+    name: document.getElementById('pname').value,
+    code: document.getElementById('pcode').value,
+    weight: document.getElementById('pweight').value,
+    type: document.getElementById('ptype').value,
+    sex: document.getElementById('sex').value,
+    asa: document.getElementById('asa').value,
+    ett: document.getElementById('ett').value,
+    intubationTime: document.getElementById('intubationTime').value,
+    astart: document.getElementById('astart').value,
+    aend: document.getElementById('aend').value,
+    recoveryTime: document.getElementById('recoveryTime').value,
+    extubationTime: document.getElementById('extubationTime').value,
+    notes: document.getElementById('additionalNotes').value,
+    medications: [...currentMedications]
+  };
+  patients.push(p);
+  renderPatients();
+  renderSummary(p);
+}
+
+function renderPatients(){
+  const tbl = document.getElementById('ptable');
+  tbl.innerHTML = '<tr><th>Name</th><th>Code</th><th>Type</th><th>ASA</th><th>Anes Start</th><th>Anes End</th></tr>';
+  patients.forEach(p => {
+    tbl.innerHTML += `<tr><td>${p.name}</td><td>${p.code}</td><td>${p.type}</td><td>${p.asa}</td><td>${p.astart || ''}</td><td>${p.aend || ''}</td></tr>`;
+  });
+}
+
+function renderSummary(p){
+  const medText = p.medications.length ? p.medications.map(m => `${m.name} (${m.dose}, ${m.route})`).join('; ') : 'No medications added';
+  document.getElementById('recordSummary').innerHTML = `
+    <div><strong>${p.name || 'Unnamed patient'}</strong> • ${p.type || ''} • ${p.sex || ''} • ASA ${p.asa || ''}</div>
+    <div>Weight: ${p.weight || '-'} kg | ET Tube: ${p.ett || '-'}</div>
+    <div>Intubation: ${p.intubationTime || '-'} | Start: ${p.astart || '-'} | End: ${p.aend || '-'}</div>
+    <div>Recovery: ${p.recoveryTime || '-'} | Extubation: ${p.extubationTime || '-'}</div>
+    <div>Medications: ${medText}</div>
+    <div>Notes: ${p.notes || 'None'}</div>
+  `;
+}
+
+renderMedications();
+renderMedicationChart();
+populateEmergencyDrugLibrary();
+updateEmergencyCalculator();
+</script>
+
 </body>
 </html>
