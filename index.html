@@ -239,6 +239,49 @@
     .print-actions { display: flex; gap: 10px; flex-wrap: wrap; }
     .print-actions button { width: auto; min-width: 160px; }
 
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(2,6,23,0.86);
+      z-index: 200;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: max(16px, env(safe-area-inset-top)) 14px 14px 14px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid rgba(148,163,184,0.2);
+      border-radius: 16px;
+      padding: 14px;
+      max-width: 1180px;
+      width: 100%;
+      box-shadow: 0 24px 70px rgba(0,0,0,0.45);
+      margin: 6px 0 24px 0;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: -14px;
+      background: var(--panel);
+      padding: 4px 0 8px 0;
+      z-index: 2;
+    }
+    .modal-header h3 { margin: 0; }
+    .modal-header button { width: auto; min-width: 120px; margin-top: 0; }
+
+    .summary-empty { color: var(--muted); font-size: 13px; padding: 10px 2px; }
+
+    @media print {
+      .modal-overlay { display: none !important; }
+    }
+
     @media (max-width: 1180px) {
       .grid { grid-template-columns: 1fr; }
       .monitor-layout { grid-template-columns: 1fr; }
@@ -421,17 +464,11 @@
 
         <div class="card">
           <h3>Medication Chart</h3>
-          <div class="muted">Weight-based routine anesthesia drug calculations. Defaults use the midpoint of the listed dose range and can be edited.</div>
+          <div class="muted">Weight-based routine anesthesia drug calculations. Select the drugs you're using — the list below stays compact and only shows what's selected.</div>
           <div class="small-actions" style="margin-top:10px;">
-            <button class="ghost" type="button" onclick="renderMedicationChart()">Refresh</button>
-            <button class="ghost" type="button" onclick="showAllMedicationRows()">Show All</button>
-            <button class="ghost" type="button" onclick="hideUnusedMedicationRows()">Hide Unused</button>
+            <button type="button" onclick="openMedicationModal()">Select Drugs</button>
           </div>
-          <div class="checkbox-inline">
-            <input id="autoHideUnused" type="checkbox" onchange="renderMedicationChart()" />
-            <label for="autoHideUnused" style="margin:0;">Auto-hide medications not marked in use</label>
-          </div>
-          <div class="table-wrap"><table class="table" id="medCalcTable"></table></div>
+          <div class="table-wrap"><table class="table compact" id="medSummaryTable"></table></div>
         </div>
       </div>
 
@@ -555,17 +592,47 @@
 
       <div class="card card-full">
         <h3>Emergency Drug Chart (RECOVER CPR)</h3>
-        <div class="muted">Weight-based emergency drug calculations with repeated administration times.</div>
+        <div class="muted">Weight-based emergency drug calculations with repeated administration times. Select the drugs you're using — the list stays compact and only shows what's selected.</div>
         <div class="small-actions" style="margin-top:10px;">
-          <button class="ghost" type="button" onclick="renderEmergencyDrugChart()">Refresh</button>
-          <button class="ghost" type="button" onclick="showAllEmergencyRows()">Show All</button>
-          <button class="ghost" type="button" onclick="hideUnusedEmergencyRows()">Hide Unused</button>
+          <button type="button" onclick="openEmergencyModal()">Select Emergency Drugs</button>
         </div>
-        <div class="checkbox-inline">
-          <input id="autoHideUnusedEmergency" type="checkbox" onchange="renderEmergencyDrugChart()" />
-          <label for="autoHideUnusedEmergency" style="margin:0;">Auto-hide emergency drugs not marked in use</label>
+        <div class="table-wrap"><table class="table compact" id="emergSummaryTable"></table></div>
+      </div>
+
+      <div class="modal-overlay" id="medModalOverlay" style="display:none;">
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3>Select Medications</h3>
+            <button type="button" onclick="closeMedicationModal()">Done</button>
+          </div>
+          <div class="small-actions" style="margin-top:10px;">
+            <button class="ghost" type="button" onclick="showAllMedicationRows()">Show All</button>
+            <button class="ghost" type="button" onclick="hideUnusedMedicationRows()">Hide Unused</button>
+          </div>
+          <div class="checkbox-inline">
+            <input id="autoHideUnused" type="checkbox" onchange="renderMedicationChart()" />
+            <label for="autoHideUnused" style="margin:0;">Auto-hide medications not marked in use</label>
+          </div>
+          <div class="table-wrap"><table class="table" id="medCalcTable"></table></div>
         </div>
-        <div class="table-wrap"><table class="table" id="emergCalcTable"></table></div>
+      </div>
+
+      <div class="modal-overlay" id="emergModalOverlay" style="display:none;">
+        <div class="modal-box">
+          <div class="modal-header">
+            <h3>Select Emergency Drugs</h3>
+            <button type="button" onclick="closeEmergencyModal()">Done</button>
+          </div>
+          <div class="small-actions" style="margin-top:10px;">
+            <button class="ghost" type="button" onclick="showAllEmergencyRows()">Show All</button>
+            <button class="ghost" type="button" onclick="hideUnusedEmergencyRows()">Hide Unused</button>
+          </div>
+          <div class="checkbox-inline">
+            <input id="autoHideUnusedEmergency" type="checkbox" onchange="renderEmergencyDrugChart()" />
+            <label for="autoHideUnusedEmergency" style="margin:0;">Auto-hide emergency drugs not marked in use</label>
+          </div>
+          <div class="table-wrap"><table class="table" id="emergCalcTable"></table></div>
+        </div>
       </div>
 
       <div class="card card-full">
@@ -615,6 +682,8 @@
     let patients = [];
     let currentMedications = [];
     let editingIndex = null;
+    let selectedMedicationNames = new Set();
+    let selectedEmergencyNames = new Set();
     const STORAGE_KEY = 'anes_monitoring_chart_state_v2';
 
     const EMERGENCY_DRUG_LIBRARY = {
@@ -894,9 +963,10 @@
       const totalMg = (weight !== null) ? weight * doseUsed : null;
       const totalMl = (totalMg !== null && drug.concentration > 0) ? totalMg / drug.concentration : null;
       const safeDrugName = drugName.replace(/'/g, "\\'");
+      const checkedAttr = selectedMedicationNames.has(drugName) ? 'checked' : '';
 
       return `<tr data-drug-name="${drugName}">
-        <td><input type="checkbox" class="med-use-toggle" onchange="toggleMedicationUsed()"></td>
+        <td><input type="checkbox" class="med-use-toggle" ${checkedAttr} onchange="toggleMedicationUsed('${safeDrugName}', this.checked)"></td>
         <td><strong>${drugName}</strong><br><span class="muted">${drug.notes}</span></td>
         <td>${range.low} - ${range.high} mg/kg</td>
         <td><input type="number" step="0.001" id="dose_${drugName}" value="${doseUsed.toFixed(3)}" oninput="updateMedicationRow('${safeDrugName}')"></td>
@@ -922,6 +992,7 @@
       const header = `<tr><th>Use</th><th>Medication</th><th>Dose Range</th><th>Dose Used</th><th>Conc.</th><th>Route</th><th>Total mg</th><th>Total mL</th><th>Add</th></tr>`;
       el('medCalcTable').innerHTML = header + Object.keys(DRUG_LIBRARY).sort().map(name => buildMedicationChartRow(name, DRUG_LIBRARY[name])).join('');
       if (el('autoHideUnused').checked) hideUnusedMedicationRows();
+      renderMedicationSummary();
     }
 
     function updateMedicationRow(drugName) {
@@ -932,10 +1003,17 @@
       const totalMl = (totalMg !== null && concentration !== null && concentration > 0) ? totalMg / concentration : null;
       el(`totalmg_${drugName}`).textContent = totalMg !== null ? `${totalMg.toFixed(3)} mg` : '-';
       el(`totalml_${drugName}`).textContent = totalMl !== null ? `${totalMl.toFixed(3)} mL` : '-';
+      renderMedicationSummary();
     }
 
-    function toggleMedicationUsed() {
+    function toggleMedicationUsed(drugName, isChecked) {
+      if (drugName) {
+        if (isChecked) selectedMedicationNames.add(drugName);
+        else selectedMedicationNames.delete(drugName);
+        persistState();
+      }
       if (el('autoHideUnused').checked) hideUnusedMedicationRows();
+      renderMedicationSummary();
     }
 
     function hideUnusedMedicationRows() {
@@ -947,6 +1025,49 @@
 
     function showAllMedicationRows() {
       document.querySelectorAll('#medCalcTable tr[data-drug-name]').forEach(row => row.classList.remove('hidden-row'));
+    }
+
+    function openMedicationModal() {
+      renderMedicationChart();
+      el('medModalOverlay').style.display = 'flex';
+    }
+
+    function closeMedicationModal() {
+      el('medModalOverlay').style.display = 'none';
+      renderMedicationSummary();
+    }
+
+    function renderMedicationSummary() {
+      const table = el('medSummaryTable');
+      if (!table) return;
+      const names = Array.from(selectedMedicationNames).filter(name => DRUG_LIBRARY[name]).sort();
+      if (!names.length) {
+        table.innerHTML = '<tr><td class="summary-empty">No medications selected yet — tap "Select Drugs" to choose from the full list.</td></tr>';
+        return;
+      }
+      const header = `<tr><th>Medication</th><th>Dose Used</th><th>Total mg</th><th>Total mL</th><th>Route</th><th>Add</th></tr>`;
+      const weight = getWeight();
+      const rows = names.map(name => {
+        const drug = DRUG_LIBRARY[name];
+        const range = drug[getSpeciesKey()] || drug.other;
+        const dose = getNumber(`dose_${name}`);
+        const doseUsed = dose !== null ? dose : getMidDose(range);
+        const concentration = getNumber(`conc_${name}`);
+        const conc = concentration !== null ? concentration : drug.concentration;
+        const totalMg = (weight !== null) ? weight * doseUsed : null;
+        const totalMl = (totalMg !== null && conc > 0) ? totalMg / conc : null;
+        const route = getValue(`route_${name}`) || drug.route;
+        const safeName = name.replace(/'/g, "\\'");
+        return `<tr>
+          <td><strong>${name}</strong></td>
+          <td>${doseUsed.toFixed(3)} mg/kg</td>
+          <td>${totalMg !== null ? `${totalMg.toFixed(3)} mg` : '-'}</td>
+          <td>${totalMl !== null ? `${totalMl.toFixed(3)} mL` : '-'}</td>
+          <td>${route}</td>
+          <td><button type="button" class="ghost" onclick="addMedicationFromChart('${safeName}')">Add</button></td>
+        </tr>`;
+      }).join('');
+      table.innerHTML = header + rows;
     }
 
     function addMedicationFromChart(drugName) {
@@ -989,8 +1110,9 @@
       const result = getEmergencyDoseResult(drug, weight, drug.concentration);
       const concUnit = drug.concentrationUnit || 'mg/mL';
       const safeDrugName = drugName.replace(/'/g, "\\'");
+      const checkedAttr = selectedEmergencyNames.has(drugName) ? 'checked' : '';
       return `<tr data-emerg-drug-name="${drugName}">
-        <td><input type="checkbox" class="emerg-use-toggle" onchange="toggleEmergencyUsed()"></td>
+        <td><input type="checkbox" class="emerg-use-toggle" ${checkedAttr} onchange="toggleEmergencyUsed('${safeDrugName}', this.checked)"></td>
         <td><strong>${drugName}</strong><br><span class="muted">${drug.notes}</span></td>
         <td>${drug.dose} ${drug.unit}</td>
         <td><input type="number" step="0.001" id="emerg_conc_${drugName}" value="${drug.concentration}" oninput="updateEmergencyRow('${safeDrugName}')"><div class="muted">${concUnit}</div></td>
@@ -1016,6 +1138,7 @@
       const header = `<tr><th>Use</th><th>Emergency Drug</th><th>RECOVER Dose</th><th>Conc.</th><th>Route</th><th>Total Dose</th><th>Total mL</th><th>Admin Time 1</th><th>Admin Time 2</th><th>Admin Time 3</th><th>Add</th></tr>`;
       el('emergCalcTable').innerHTML = header + Object.keys(EMERGENCY_DRUG_LIBRARY).map(name => buildEmergencyDrugRow(name, EMERGENCY_DRUG_LIBRARY[name])).join('');
       if (el('autoHideUnusedEmergency').checked) hideUnusedEmergencyRows();
+      renderEmergencySummary();
     }
 
     function updateEmergencyRow(drugName) {
@@ -1026,10 +1149,56 @@
       const result = getEmergencyDoseResult(drug, weight, concentration);
       el(`emerg_totaldose_${drugName}`).textContent = result.totalDose !== null ? `${result.totalDose.toFixed(3)} ${result.displayUnit}` : '-';
       el(`emerg_totalml_${drugName}`).textContent = result.totalMl !== null ? `${result.totalMl.toFixed(3)} mL` : '-';
+      renderEmergencySummary();
     }
 
-    function toggleEmergencyUsed() {
+    function toggleEmergencyUsed(drugName, isChecked) {
+      if (drugName) {
+        if (isChecked) selectedEmergencyNames.add(drugName);
+        else selectedEmergencyNames.delete(drugName);
+        persistState();
+      }
       if (el('autoHideUnusedEmergency').checked) hideUnusedEmergencyRows();
+      renderEmergencySummary();
+    }
+
+    function openEmergencyModal() {
+      renderEmergencyDrugChart();
+      el('emergModalOverlay').style.display = 'flex';
+    }
+
+    function closeEmergencyModal() {
+      el('emergModalOverlay').style.display = 'none';
+      renderEmergencySummary();
+    }
+
+    function renderEmergencySummary() {
+      const table = el('emergSummaryTable');
+      if (!table) return;
+      const names = Array.from(selectedEmergencyNames).filter(name => EMERGENCY_DRUG_LIBRARY[name]);
+      if (!names.length) {
+        table.innerHTML = '<tr><td class="summary-empty">No emergency drugs selected yet — tap "Select Emergency Drugs" to choose from the full list.</td></tr>';
+        return;
+      }
+      const header = `<tr><th>Emergency Drug</th><th>RECOVER Dose</th><th>Total Dose</th><th>Total mL</th><th>Route</th><th>Add</th></tr>`;
+      const weight = getWeight();
+      const rows = names.map(name => {
+        const drug = EMERGENCY_DRUG_LIBRARY[name];
+        const concentration = getNumber(`emerg_conc_${name}`);
+        const conc = concentration !== null ? concentration : drug.concentration;
+        const result = getEmergencyDoseResult(drug, weight, conc);
+        const route = getValue(`emerg_route_${name}`) || drug.route;
+        const safeName = name.replace(/'/g, "\\'");
+        return `<tr>
+          <td><strong>${name}</strong></td>
+          <td>${drug.dose} ${drug.unit}</td>
+          <td>${result.totalDose !== null ? `${result.totalDose.toFixed(3)} ${result.displayUnit}` : '-'}</td>
+          <td>${result.totalMl !== null ? `${result.totalMl.toFixed(3)} mL` : '-'}</td>
+          <td>${route}</td>
+          <td><button type="button" class="ghost" onclick="addEmergencyMedicationFromChart('${safeName}')">Add</button></td>
+        </tr>`;
+      }).join('');
+      table.innerHTML = header + rows;
     }
 
     function hideUnusedEmergencyRows() {
@@ -1122,6 +1291,8 @@
         editingIndex,
         patients,
         currentMedications,
+        selectedMedications: Array.from(selectedMedicationNames),
+        selectedEmergency: Array.from(selectedEmergencyNames),
         t,
         chartState: JSON.parse(JSON.stringify(chartState)),
         fields: {
@@ -1145,9 +1316,13 @@
         editingIndex = state.editingIndex ?? null;
         patients = state.patients || [];
         currentMedications = state.currentMedications || [];
+        selectedMedicationNames = new Set(state.selectedMedications || []);
+        selectedEmergencyNames = new Set(state.selectedEmergency || []);
         if (state.fields) {
           Object.entries(state.fields).forEach(([key, value]) => setValue(key, value));
         }
+        renderMedicationChart();
+        renderEmergencyDrugChart();
         if (state.chartState) {
           t = state.t || 0;
           chartState.labels = state.chartState.labels || [];
@@ -1289,7 +1464,11 @@
       setValue('fluidHours', '1');
       setValue('bolusRate', '10');
       currentMedications = [];
+      selectedMedicationNames = new Set();
+      selectedEmergencyNames = new Set();
       renderMedications();
+      renderMedicationChart();
+      renderEmergencyDrugChart();
       clearData();
       updateFluidCalculator();
       previewAlarms();
@@ -1534,6 +1713,12 @@
       checks.push(typeof showPairingQr === 'function');
       checks.push(typeof applyPairingParamsFromUrl === 'function');
       checks.push(el('pairingLinkText') !== null);
+      checks.push(typeof openMedicationModal === 'function');
+      checks.push(typeof openEmergencyModal === 'function');
+      checks.push(el('medSummaryTable') !== null);
+      checks.push(el('emergSummaryTable') !== null);
+      checks.push(el('medModalOverlay') !== null);
+      checks.push(el('emergModalOverlay') !== null);
       if (!checks.every(Boolean)) {
         console.error('Self-check failed', checks);
       }
