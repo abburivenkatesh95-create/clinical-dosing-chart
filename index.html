@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=yes" />
   <title>Anes-Monitoring chart</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/lib/browser.min.js"></script>
   <style>
     :root {
       --bg: #08111f;
@@ -450,6 +452,31 @@
                 <div id="alarmSummary" class="muted" style="margin-top:8px;">No alarms yet.</div>
               </div>
 
+              <div class="alarm-box" id="recheckBox">
+                <strong>Recheck Timer</strong>
+                <div class="inline-2" style="margin-top:8px;">
+                  <div>
+                    <label>Interval (min)</label>
+                    <select id="recheckInterval" onchange="onRecheckIntervalChange()">
+                      <option value="3">3</option>
+                      <option value="5" selected>5</option>
+                      <option value="10">10</option>
+                      <option value="15">15</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label>Time Remaining</label>
+                    <input id="recheckDisplay" readonly value="05:00" />
+                  </div>
+                </div>
+                <div class="small-actions" style="margin-top:10px;">
+                  <button type="button" onclick="startRecheckTimer()">Start</button>
+                  <button type="button" class="ghost" onclick="pauseRecheckTimer()">Pause</button>
+                  <button type="button" class="danger" onclick="resetRecheckTimer()">Reset</button>
+                </div>
+                <div class="muted" id="recheckStatus" style="margin-top:8px;">Timer not running.</div>
+              </div>
+
               <div class="inline-2">
                 <div><label>HR</label><input id="hr" type="number" placeholder="bpm" oninput="previewAlarms()" /></div>
                 <div><label>SpO₂</label><input id="spo2" type="number" placeholder="%" oninput="previewAlarms()" /></div>
@@ -542,6 +569,37 @@
       </div>
 
       <div class="card card-full">
+        <h3>Cloud Sync</h3>
+        <div class="muted">Optional: sync saved cases across your iPad, phone, and desktop using your own free Supabase project. Data goes directly from this page to your Supabase project.</div>
+        <div class="inline-3" style="margin-top:10px;">
+          <div><label>Supabase Project URL</label><input id="sbUrl" placeholder="https://xxxx.supabase.co" /></div>
+          <div><label>Supabase Anon Key</label><input id="sbKey" placeholder="anon public key" /></div>
+          <div><label>Clinic Code</label><input id="sbClinicCode" placeholder="e.g. mainstreet-vet" /></div>
+        </div>
+        <div class="small-actions" style="margin-top:10px;">
+          <button type="button" class="secondary" onclick="saveCloudSettings()">Save Connection</button>
+          <button type="button" onclick="pushCasesToCloud()">Push Cases to Cloud</button>
+          <button type="button" class="ghost" onclick="pullCasesFromCloud()">Pull Cases from Cloud</button>
+          <button type="button" class="ghost" onclick="showPairingQr()">Pair a New Device</button>
+        </div>
+        <div class="muted" id="cloudSyncStatus" style="margin-top:8px;">Not connected.</div>
+
+        <div class="summary-box" id="pairingPanel" style="display:none;">
+          <strong>Pair a new device</strong>
+          <div class="muted" style="margin-top:6px;">On the new device (iPad, phone, another computer), open its camera app and point it at this code. It opens the chart already connected — no typing needed. The code and link contain your key, so only share it device-to-device, not publicly.</div>
+          <div style="display:flex; justify-content:center; margin-top:10px;">
+            <canvas id="pairingQrCanvas"></canvas>
+          </div>
+          <label>Or copy this link</label>
+          <input id="pairingLinkText" readonly onclick="this.select()" />
+          <div class="small-actions" style="margin-top:10px;">
+            <button type="button" class="ghost" onclick="copyPairingLink()">Copy Link</button>
+            <button type="button" class="ghost" onclick="hidePairingQr()">Hide</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card card-full">
         <h3>Saved Cases</h3>
         <div class="small-actions" style="margin-bottom:10px;">
           <button class="ghost" type="button" onclick="exportCases()">Export Cases JSON</button>
@@ -592,15 +650,15 @@
     const chartState = {
       labels: [],
       datasets: [
-        { label: 'HR', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'circle', pointRadius: 6, borderWidth: 2, borderDash: [], yAxisID: 'y' },
-        { label: 'SpO2', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'triangle', pointRadius: 7, borderWidth: 2, borderDash: [6,4], yAxisID: 'y1' },
-        { label: 'ETCO2', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'rectRot', pointRadius: 7, borderWidth: 2, borderDash: [2,3], yAxisID: 'y' },
-        { label: 'SBP', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'rect', pointRadius: 6, borderWidth: 2, borderDash: [10,5,2,5], yAxisID: 'y' },
-        { label: 'DBP', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'cross', pointRadius: 7, borderWidth: 2, borderDash: [1,3], yAxisID: 'y' },
-        { label: 'MAP', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'star', pointRadius: 8, borderWidth: 3, borderDash: [], yAxisID: 'y' },
-        { label: 'Temp', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'rectRounded', pointRadius: 7, borderWidth: 2, borderDash: [4,2], yAxisID: 'y1' },
-        { label: 'O2 Flow', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'line', pointRadius: 6, borderWidth: 2, borderDash: [8,4], yAxisID: 'y2' },
-        { label: 'Iso/Sevo', data: [], borderColor: '#000000', backgroundColor: '#000000', pointStyle: 'crossRot', pointRadius: 7, borderWidth: 2, borderDash: [12,6], yAxisID: 'y2' }
+        { label: 'HR', data: [], borderColor: '#f87171', backgroundColor: '#f87171', pointStyle: 'circle', pointRadius: 6, borderWidth: 2, borderDash: [], yAxisID: 'y' },
+        { label: 'SpO2', data: [], borderColor: '#38bdf8', backgroundColor: '#38bdf8', pointStyle: 'triangle', pointRadius: 7, borderWidth: 2, borderDash: [6,4], yAxisID: 'y1' },
+        { label: 'ETCO2', data: [], borderColor: '#facc15', backgroundColor: '#facc15', pointStyle: 'rectRot', pointRadius: 7, borderWidth: 2, borderDash: [2,3], yAxisID: 'y' },
+        { label: 'SBP', data: [], borderColor: '#a78bfa', backgroundColor: '#a78bfa', pointStyle: 'rect', pointRadius: 6, borderWidth: 2, borderDash: [10,5,2,5], yAxisID: 'y' },
+        { label: 'DBP', data: [], borderColor: '#fb923c', backgroundColor: '#fb923c', pointStyle: 'cross', pointRadius: 7, borderWidth: 2, borderDash: [1,3], yAxisID: 'y' },
+        { label: 'MAP', data: [], borderColor: '#4ade80', backgroundColor: '#4ade80', pointStyle: 'star', pointRadius: 8, borderWidth: 3, borderDash: [], yAxisID: 'y' },
+        { label: 'Temp', data: [], borderColor: '#f472b6', backgroundColor: '#f472b6', pointStyle: 'rectRounded', pointRadius: 7, borderWidth: 2, borderDash: [4,2], yAxisID: 'y1' },
+        { label: 'O2 Flow', data: [], borderColor: '#22d3ee', backgroundColor: '#22d3ee', pointStyle: 'line', pointRadius: 6, borderWidth: 2, borderDash: [8,4], yAxisID: 'y2' },
+        { label: 'Iso/Sevo', data: [], borderColor: '#c4b5fd', backgroundColor: '#c4b5fd', pointStyle: 'crossRot', pointRadius: 7, borderWidth: 2, borderDash: [12,6], yAxisID: 'y2' }
       ]
     };
 
@@ -747,6 +805,85 @@
 
       const summary = Object.values(results).filter(r => r.level !== 'good').map(r => r.message);
       el('alarmSummary').textContent = summary.length ? summary.join(' • ') : 'All previewed values are within the default ranges.';
+    }
+
+    // ---- Recheck timer ----
+    let recheckSecondsLeft = 0;
+    let recheckIntervalHandle = null;
+    let recheckRunning = false;
+    let audioCtx = null;
+
+    function beepAlert(times) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const t0 = audioCtx.currentTime;
+        for (let i = 0; i < times; i++) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = 880;
+          gain.gain.setValueAtTime(0.001, t0 + i * 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.25, t0 + i * 0.35 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + i * 0.35 + 0.28);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t0 + i * 0.35);
+          osc.stop(t0 + i * 0.35 + 0.3);
+        }
+      } catch (error) { /* audio unavailable, ignore */ }
+    }
+
+    function formatCountdown(totalSeconds) {
+      const m = Math.floor(totalSeconds / 60);
+      const s = totalSeconds % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function recheckIntervalSeconds() {
+      const mins = getNumber('recheckInterval') || 5;
+      return mins * 60;
+    }
+
+    function startRecheckTimer() {
+      if (recheckRunning) return;
+      if (recheckSecondsLeft <= 0) recheckSecondsLeft = recheckIntervalSeconds();
+      recheckRunning = true;
+      el('recheckBox').classList.remove('alarm-danger');
+      el('recheckStatus').textContent = 'Timer running — recheck reminder will sound when due.';
+      if (recheckIntervalHandle) clearInterval(recheckIntervalHandle);
+      recheckIntervalHandle = setInterval(tickRecheckTimer, 1000);
+    }
+
+    function pauseRecheckTimer() {
+      recheckRunning = false;
+      if (recheckIntervalHandle) clearInterval(recheckIntervalHandle);
+      el('recheckStatus').textContent = 'Timer paused.';
+    }
+
+    function resetRecheckTimer() {
+      recheckRunning = false;
+      if (recheckIntervalHandle) clearInterval(recheckIntervalHandle);
+      recheckSecondsLeft = recheckIntervalSeconds();
+      el('recheckDisplay').value = formatCountdown(recheckSecondsLeft);
+      el('recheckBox').classList.remove('alarm-danger');
+      el('recheckStatus').textContent = 'Timer reset.';
+    }
+
+    function onRecheckIntervalChange() {
+      if (!recheckRunning) resetRecheckTimer();
+    }
+
+    function tickRecheckTimer() {
+      recheckSecondsLeft -= 1;
+      if (recheckSecondsLeft <= 0) {
+        el('recheckDisplay').value = '00:00';
+        el('recheckBox').classList.add('alarm-danger');
+        el('recheckStatus').textContent = 'Recheck vitals now.';
+        beepAlert(4);
+        recheckSecondsLeft = recheckIntervalSeconds();
+      } else {
+        el('recheckDisplay').value = formatCountdown(recheckSecondsLeft);
+      }
     }
 
     function buildMedicationChartRow(drugName, drug) {
@@ -1024,8 +1161,15 @@
       }
     }
 
+    function genId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
+    }
+
     function saveRecord() {
+      const existing = (editingIndex !== null && patients[editingIndex]) ? patients[editingIndex] : null;
       const record = {
+        id: (existing && existing.id) || genId(),
         name: getValue('pname'),
         code: getValue('pcode'),
         weight: getValue('pweight'),
@@ -1212,6 +1356,167 @@
       input.click();
     }
 
+    // ---- Cloud sync (Supabase) ----
+    const CLOUD_SETTINGS_KEY = 'anes_monitoring_cloud_settings_v1';
+    let supabaseClient = null;
+
+    function connectSupabase(url, key) {
+      try {
+        supabaseClient = window.supabase.createClient(url, key);
+        el('cloudSyncStatus').textContent = 'Connected to Supabase project.';
+      } catch (error) {
+        supabaseClient = null;
+        el('cloudSyncStatus').textContent = 'Could not connect: ' + error.message;
+      }
+    }
+
+    function loadCloudSettings() {
+      try {
+        const raw = localStorage.getItem(CLOUD_SETTINGS_KEY);
+        if (!raw) return;
+        const settings = JSON.parse(raw);
+        setValue('sbUrl', settings.url);
+        setValue('sbKey', settings.key);
+        setValue('sbClinicCode', settings.clinicCode);
+        if (settings.url && settings.key) connectSupabase(settings.url, settings.key);
+      } catch (error) {
+        console.error('Failed to load cloud settings', error);
+      }
+    }
+
+    function saveCloudSettings() {
+      const url = getValue('sbUrl').trim();
+      const key = getValue('sbKey').trim();
+      const clinicCode = getValue('sbClinicCode').trim();
+      if (!url || !key || !clinicCode) {
+        el('cloudSyncStatus').textContent = 'Enter project URL, anon key, and a clinic code before saving.';
+        return;
+      }
+      localStorage.setItem(CLOUD_SETTINGS_KEY, JSON.stringify({ url, key, clinicCode }));
+      connectSupabase(url, key);
+    }
+
+    async function pushCasesToCloud() {
+      if (!supabaseClient) { el('cloudSyncStatus').textContent = 'Save your Supabase connection first.'; return; }
+      const clinicCode = getValue('sbClinicCode').trim();
+      if (!clinicCode) { el('cloudSyncStatus').textContent = 'Enter a clinic code first.'; return; }
+      let changed = false;
+      patients.forEach(p => { if (!p.id) { p.id = genId(); changed = true; } });
+      if (changed) { persistState(); renderPatients(); }
+      if (!patients.length) { el('cloudSyncStatus').textContent = 'No saved cases to push yet — click "Save Full Record" first.'; return; }
+      const rows = patients.map(p => ({
+        id: p.id,
+        clinic_code: clinicCode,
+        patient_name: p.name || '',
+        patient_code: p.code || '',
+        updated_at: new Date().toISOString(),
+        payload: p
+      }));
+      el('cloudSyncStatus').textContent = `Pushing ${rows.length} case(s)...`;
+      try {
+        const { error } = await supabaseClient.from('anes_cases').upsert(rows, { onConflict: 'id' });
+        if (error) throw error;
+        el('cloudSyncStatus').textContent = `Pushed ${rows.length} case(s) to the cloud at ${formatTime(new Date())}.`;
+      } catch (error) {
+        el('cloudSyncStatus').textContent = 'Push failed: ' + error.message;
+      }
+    }
+
+    async function pullCasesFromCloud() {
+      if (!supabaseClient) { el('cloudSyncStatus').textContent = 'Save your Supabase connection first.'; return; }
+      const clinicCode = getValue('sbClinicCode').trim();
+      if (!clinicCode) { el('cloudSyncStatus').textContent = 'Enter a clinic code first.'; return; }
+      el('cloudSyncStatus').textContent = 'Pulling cases...';
+      try {
+        const { data, error } = await supabaseClient
+          .from('anes_cases')
+          .select('id, payload')
+          .eq('clinic_code', clinicCode)
+          .order('updated_at', { ascending: false });
+        if (error) throw error;
+        if (!data || !data.length) {
+          el('cloudSyncStatus').textContent = 'No cases found in the cloud for this clinic code.';
+          return;
+        }
+        const replace = confirm(`Found ${data.length} case(s) in the cloud.\n\nOK = replace local saved cases with the cloud copy.\nCancel = merge cloud cases into your local list instead.`);
+        if (replace) {
+          patients = data.map(row => row.payload).filter(Boolean);
+        } else {
+          const byId = new Map(patients.map(p => [p.id, p]));
+          data.forEach(row => { if (row.payload && row.payload.id) byId.set(row.payload.id, row.payload); });
+          patients = Array.from(byId.values());
+        }
+        renderPatients();
+        persistState();
+        el('cloudSyncStatus').textContent = `Loaded ${data.length} case(s) from the cloud at ${formatTime(new Date())}.`;
+      } catch (error) {
+        el('cloudSyncStatus').textContent = 'Pull failed: ' + error.message;
+      }
+    }
+
+    // ---- Device pairing (QR / link carries the Supabase connection) ----
+    function buildPairingUrl() {
+      const url = getValue('sbUrl').trim();
+      const key = getValue('sbKey').trim();
+      const code = getValue('sbClinicCode').trim();
+      if (!url || !key || !code) return null;
+      const base = window.location.origin + window.location.pathname;
+      const params = new URLSearchParams({ sb_url: url, sb_key: key, sb_code: code });
+      return `${base}?${params.toString()}`;
+    }
+
+    function showPairingQr() {
+      const link = buildPairingUrl();
+      if (!link) {
+        el('cloudSyncStatus').textContent = 'Save your connection first, then pair a new device.';
+        return;
+      }
+      el('pairingPanel').style.display = 'block';
+      setValue('pairingLinkText', link);
+      const canvas = el('pairingQrCanvas');
+      if (window.QRCode && canvas) {
+        QRCode.toCanvas(canvas, link, { width: 220, margin: 1 }, error => {
+          if (error) {
+            console.error('QR render failed', error);
+            el('cloudSyncStatus').textContent = 'QR code failed to render — use the copyable link below instead.';
+          }
+        });
+      } else {
+        el('cloudSyncStatus').textContent = 'QR library did not load (offline or blocked) — use the copyable link below instead.';
+      }
+    }
+
+    function hidePairingQr() {
+      el('pairingPanel').style.display = 'none';
+    }
+
+    async function copyPairingLink() {
+      const link = getValue('pairingLinkText');
+      if (!link) return;
+      try {
+        await navigator.clipboard.writeText(link);
+        el('cloudSyncStatus').textContent = 'Pairing link copied.';
+      } catch (error) {
+        el('cloudSyncStatus').textContent = 'Could not copy automatically — tap the link field and copy it manually.';
+      }
+    }
+
+    function applyPairingParamsFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const url = params.get('sb_url');
+      const key = params.get('sb_key');
+      const code = params.get('sb_code');
+      if (url && key && code) {
+        setValue('sbUrl', url);
+        setValue('sbKey', key);
+        setValue('sbClinicCode', code);
+        saveCloudSettings();
+        el('cloudSyncStatus').textContent = 'Connected via pairing link.';
+        const cleanUrl = window.location.origin + window.location.pathname;
+        window.history.replaceState({}, document.title, cleanUrl);
+      }
+    }
+
     function runSelfCheck() {
       const checks = [];
       checks.push(typeof showAllMedicationRows === 'function');
@@ -1221,6 +1526,14 @@
       checks.push(typeof renderEmergencyDrugChart === 'function');
       checks.push(el('medCalcTable') !== null);
       checks.push(el('emergCalcTable') !== null);
+      checks.push(typeof startRecheckTimer === 'function');
+      checks.push(typeof pushCasesToCloud === 'function');
+      checks.push(typeof pullCasesFromCloud === 'function');
+      checks.push(el('recheckDisplay') !== null);
+      checks.push(el('cloudSyncStatus') !== null);
+      checks.push(typeof showPairingQr === 'function');
+      checks.push(typeof applyPairingParamsFromUrl === 'function');
+      checks.push(el('pairingLinkText') !== null);
       if (!checks.every(Boolean)) {
         console.error('Self-check failed', checks);
       }
@@ -1232,7 +1545,10 @@
     renderPatients();
     updateFluidCalculator();
     loadPersistedState();
+    loadCloudSettings();
+    applyPairingParamsFromUrl();
     previewAlarms();
+    resetRecheckTimer();
     runSelfCheck();
     window.addEventListener('beforeunload', persistState);
   </script>
